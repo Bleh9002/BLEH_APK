@@ -1,0 +1,15 @@
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties
+.gradle/
+build/
+**/build/
+*.log
+.env
+groq.env
+conversation.json
+profile.json
+reminders.json
+morning.json

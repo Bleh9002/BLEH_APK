@@ -1,0 +1,48 @@
+# BLEH AI Android App
+
+This project builds a debug Android APK through GitHub Actions.
+
+Architecture:
+- Android APK: native Android application shell and WebView.
+- Dashboard: existing Python dashboard in Termux.
+- AI engine: existing BLEH Python backend.
+- Android controls: existing Termux API and Shizuku integrations.
+
+The APK is not a self-contained Python application.
+
+## Requirements on the phone
+
+1. Termux installed.
+2. Existing BLEH project at ~/BLEH_AI.
+3. Python and required BLEH dependencies installed.
+4. dashboard_server.py working.
+5. Termux external app commands enabled.
+
+Termux configuration:
+~/.termux/termux.properties
+
+Required:
+allow-external-apps=true
+
+After changing this setting, fully close and reopen Termux.
+
+## Backend starter
+
+~/bleh_start.sh starts only the dashboard.
+It does not launch another interactive JARVIS session.
+
+## Build
+
+Push this repository to GitHub.
+Open Actions.
+Select BLEH Android APK.
+Run workflow, or let a push trigger it.
+
+Download the BLEH_AI_APK artifact.
+
+## Important
+
+The APK depends on Termux remaining installed and available.
+It connects to 127.0.0.1:8765.
+The dashboard must bind 127.0.0.1 only (verify in dashboard_server.py).
+The APK does not package API credentials.
