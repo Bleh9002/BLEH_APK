@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient.FileChooserParams;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -29,6 +31,8 @@ public class MainActivity extends ComponentActivity {
     private final Handler handler = new Handler();
     private boolean starting = false;
     private PermissionRequest pendingAudioRequest;
+    private ValueCallback<Uri[]> pendingFileCallback;
+    private static final int REQUEST_BACKUP_FILE = 4103;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -52,8 +56,26 @@ public class MainActivity extends ComponentActivity {
 
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingAudioRequest == request) {
-                    pendingAudioRequest = null;
+                if (pendingAudioRequest == request) pendingAudioRequest = null;
+            }
+
+            @Override
+            public boolean onShowFileChooser(
+                WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
+                pendingFileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP_FILE);
+                    return true;
+                } catch (Exception e) {
+                    pendingFileCallback = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Could not open backup picker.", Toast.LENGTH_LONG).show();
+                    return false;
                 }
             }
         });
@@ -175,6 +197,19 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_BACKUP_FILE && pendingFileCallback != null) {
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                results = new Uri[]{data.getData()};
+            }
+            pendingFileCallback.onReceiveValue(results);
+            pendingFileCallback = null;
+        }
+    }
+
+    @Override
     public void onRequestPermissionsResult(
         int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -267,6 +302,11 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+
+        if (pendingFileCallback != null) {
+            pendingFileCallback.onReceiveValue(null);
+            pendingFileCallback = null;
+        }
 
         if (pendingAudioRequest != null) {
             pendingAudioRequest.deny();
