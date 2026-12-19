@@ -17,6 +17,8 @@ on:
       - 'proactive.py'
       - 'speech_input.py'
       - 'storage_manager.py'
+      - 'assistant_tools.py'
+      - 'install_bleh_3_backend.sh'
 
 permissions:
   contents: read
@@ -62,6 +64,9 @@ jobs:
               assert "[x] #1" in tools.list_tasks()
           print("BLEH assistant utility tests passed")
           PY
+
+      - name: Validate backend updater shell syntax
+        run: bash -n install_bleh_3_backend.sh
 
       - name: Validate dashboard JavaScript
         run: |
@@ -117,6 +122,19 @@ jobs:
 
       - name: Build BLEH APK
         run: gradle -p android_app assembleDebug --no-daemon
+
+      - name: Package BLEH 3.0 backend update
+        run: |
+          mkdir -p dist
+          zip -j dist/BLEH_AI_3.0_BACKEND.zip ai_brain.py assistant_tools.py dashboard_void_violet.html install_bleh_3_backend.sh
+
+      - name: Upload backend update
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLEH_AI_3.0_BACKEND
+          path: dist/BLEH_AI_3.0_BACKEND.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
