@@ -1,6 +1,11 @@
 package com.bleh.ai;
 
 import android.Manifest;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.OutputStream;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
@@ -32,6 +37,7 @@ public class MainActivity extends ComponentActivity {
         web = new WebView(this);
 
         web.getSettings().setJavaScriptEnabled(true);
+        web.addJavascriptInterface(new BackupBridge(), "BlehNative");
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setLoadWithOverviewMode(true);
         web.getSettings().setUseWideViewPort(true);
@@ -101,6 +107,40 @@ public class MainActivity extends ComponentActivity {
 
         startTermux();
         web.loadUrl(URL);
+    }
+
+    public class BackupBridge {
+        @JavascriptInterface
+        public String saveBackup(String fileName, String base64Content) {
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                return "ERROR: Android 10 or newer is required for safe Downloads export.";
+            }
+            try {
+                String safeName = fileName == null ? "BLEH_BACKUP.json"
+                    : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+                byte[] bytes = Base64.decode(base64Content, Base64.DEFAULT);
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/BLEH_BACKUP");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                android.content.ContentResolver resolver = getContentResolver();
+                android.net.Uri uri = resolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return "ERROR: Could not create backup file.";
+                try (OutputStream out = resolver.openOutputStream(uri)) {
+                    if (out == null) throw new IllegalStateException("Could not open backup file.");
+                    out.write(bytes);
+                    out.flush();
+                }
+                ContentValues ready = new ContentValues();
+                ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                resolver.update(uri, ready, null, null);
+                return "OK:Download/BLEH_BACKUP/" + safeName;
+            } catch (Exception e) {
+                return "ERROR: " + e.getMessage();
+            }
+        }
     }
 
     private void handleWebPermissionRequest(PermissionRequest request) {
