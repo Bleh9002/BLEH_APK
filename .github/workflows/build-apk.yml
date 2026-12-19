@@ -38,7 +38,7 @@ jobs:
 
       - name: Validate Python syntax
         run: |
-          python -m py_compile ai_brain.py bleh_ai.py dashboard_server.py phone_tools.py proactive.py speech_input.py storage_manager.py
+          python -m py_compile ai_brain.py assistant_tools.py bleh_ai.py dashboard_server.py phone_tools.py proactive.py speech_input.py storage_manager.py
 
       - name: Validate dashboard JavaScript
         run: |
