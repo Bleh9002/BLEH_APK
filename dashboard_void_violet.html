@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090512">
+<title>BLEH AI — VOID VIOLET</title>
+<style>
+:root{
+ --bg:#090512;--panel:#120b20;--panel2:#1b1030;
+ --violet:#a855f7;--purple:#7c3aed;--pink:#e879f9;
+ --text:#f5edff;--muted:#9b8cac;--line:#39244e;
+ --green:#54f5b2;--red:#ff648c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+ font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{overflow-x:hidden}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+.app{width:100%;max-width:520px;min-height:100dvh;margin:auto;
+ position:relative;padding-bottom:92px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 0%,#29113f 0%,#10091c 42%,#090512 78%)}
+.glow{position:fixed;pointer-events:none;width:260px;height:260px;
+ border-radius:50%;filter:blur(100px);opacity:.12;background:#a855f7}
+.glow.one{top:100px;left:-140px}.glow.two{right:-150px;top:420px;background:#e879f9}
+header{height:76px;padding:14px 19px;display:flex;align-items:center;
+ justify-content:space-between;border-bottom:1px solid #ffffff0d;
+ position:relative;z-index:2;background:#0b0615b8;backdrop-filter:blur(15px)}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+ background:linear-gradient(145deg,#c084fc,#6d28d9);box-shadow:0 0 24px #9333ea55;
+ font-weight:900;font-size:20px;color:white}
+.brand-name{font-size:16px;font-weight:850;letter-spacing:2px}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}
+.icon-btn{width:40px;height:40px;border:1px solid var(--line);border-radius:13px;
+ background:#170d25;font-size:19px}
+main{padding:18px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:5px 0 13px}
+.section-head h2{font-size:14px;letter-spacing:1.6px;margin:0}
+.muted{color:var(--muted);font-size:11px}
+.hero{position:relative;border:1px solid #9b5de044;border-radius:25px;
+ background:linear-gradient(150deg,#251239,#130b20 58%,#0e0818);
+ min-height:330px;padding:20px 17px 17px;overflow:hidden;
+ box-shadow:0 18px 50px #0006}
+.hero:before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(0deg,transparent 0 5px,#ffffff06 6px)}
+.hero-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.tag{font-size:9px;letter-spacing:2px;color:#d8b4fe;border:1px solid #a855f755;
+ border-radius:30px;padding:7px 10px;background:#a855f711}
+.status{font-size:10px;color:var(--green);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.character{height:205px;display:flex;justify-content:center;align-items:center;position:relative}
+.character svg{height:220px;width:100%;max-width:300px;filter:drop-shadow(0 0 17px #a855f755)}
+.hero-bottom{position:relative;z-index:1;text-align:center;margin-top:1px}
+.hero-bottom h1{font-size:23px;letter-spacing:3px;margin:0 0 5px;font-weight:900}
+.hero-bottom p{margin:0;color:#b9a8cb;font-size:11px}
+.hero-line{height:1px;width:70%;margin:13px auto 0;
+ background:linear-gradient(90deg,transparent,#a855f7,transparent)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.tile{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#1b1029,#100a1a);
+ padding:15px;text-align:left;min-height:112px;transition:.2s}
+.tile:active{transform:scale(.97);border-color:var(--violet)}
+.tile-icon{width:35px;height:35px;border-radius:11px;display:grid;place-items:center;
+ background:#8b5cf622;color:#d8b4fe;font-size:18px;margin-bottom:11px}
+.tile strong{font-size:12px;display:block;letter-spacing:.5px}
+.tile small{font-size:10px;color:var(--muted);display:block;margin-top:4px}
+.status-card{margin-top:16px;padding:15px;border:1px solid var(--line);
+ border-radius:18px;background:#130c20}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.status-row strong{font-size:12px}
+.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.stat{padding:10px;border-radius:12px;background:#ffffff06}
+.stat span{display:block;color:var(--muted);font-size:10px}
+.stat b{display:block;font-size:13px;margin-top:5px}
+.pill{font-size:9px;border-radius:20px;padding:6px 9px;background:#a855f722;color:#d8b4fe}
+.wave{height:28px;display:flex;align-items:center;justify-content:center;gap:4px;margin:15px auto 0}
+.wave i{display:block;width:3px;border-radius:5px;background:linear-gradient(var(--pink),var(--violet));
+ height:8px;animation:wave 1s ease-in-out infinite alternate}
+.wave i:nth-child(3n){animation-delay:.2s}.wave i:nth-child(2n){animation-delay:.4s}
+@keyframes wave{to{height:24px}}
+.bottom{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);
+ width:100%;max-width:520px;height:76px;padding:9px 13px calc(9px + env(safe-area-inset-bottom));
+ display:flex;justify-content:space-around;background:#10091deF;
+ border-top:1px solid #56346b88;backdrop-filter:blur(20px)}
+.nav{border:0;background:none;color:#8e7d9e;min-width:65px;font-size:10px}
+.nav span{display:block;font-size:19px;margin-bottom:4px}
+.nav.active{color:#d8b4fe}
+.view{display:none}.view.active{display:block}
+.chatbox{height:calc(100dvh - 190px);min-height:350px;display:flex;flex-direction:column;
+ border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#10091b}
+.chathead{padding:13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.log{padding:13px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 13px;border-radius:15px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:#241432;border:1px solid #57316e}
+.msg.you{align-self:flex-end;background:linear-gradient(135deg,#7435b8,#54228e)}
+.msg.sys{align-self:center;color:var(--muted);font-size:10px;background:none}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.composer input{min-width:0;flex:1;background:#1b1029;border:1px solid var(--line);
+ border-radius:13px;padding:12px;color:white;outline:none}
+.send,.mic{border:0;border-radius:13px;background:linear-gradient(135deg,#a855f7,#6d28d9);
+ padding:0 15px;font-weight:800}
+.mic{width:43px;padding:0;background:#28163b;border:1px solid #7542a0}
+.action-list{display:grid;gap:10px}
+.action{display:flex;align-items:center;justify-content:space-between;text-align:left;
+ border:1px solid var(--line);background:#160e22;border-radius:15px;padding:15px}
+.action strong{font-size:12px}.action small{display:block;color:var(--muted);margin-top:4px;font-size:10px}
+.action em{font-style:normal;color:#d8b4fe;font-size:19px}
+.profile{padding:20px;border:1px solid var(--line);border-radius:20px;background:#160e22}
+.profile h2{letter-spacing:2px;font-size:16px}
+.profile p{font-size:12px;color:var(--muted);line-height:1.7}
+.toast{position:fixed;z-index:20;bottom:90px;left:50%;transform:translate(-50%,20px);
+ opacity:0;pointer-events:none;background:#2a183a;border:1px solid #8951b2;
+ padding:11px 16px;border-radius:12px;font-size:11px;transition:.25s;max-width:90%}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.boot{position:fixed;inset:0;z-index:30;background:#090512;display:grid;place-items:center;
+ padding:25px;transition:opacity .5s}
+.boot-inner{width:100%;max-width:330px}
+.boot-logo{font-size:38px;font-weight:950;letter-spacing:7px;text-align:center;
+ color:#d8b4fe;text-shadow:0 0 25px #a855f7}
+.boot-sub{text-align:center;color:var(--muted);font-size:10px;letter-spacing:3px;margin:8px 0 35px}
+.boot-log{font-family:monospace;color:#b78cdb;font-size:10px;line-height:2;min-height:90px}
+.progress{height:3px;background:#29163b;border-radius:9px;overflow:hidden;margin-top:14px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#e879f9);transition:width 1.5s}
+@media(min-width:520px){body{background:#05030a}.app{box-shadow:0 0 70px #000}}
+</style>
+</head>
+<body>
+<div class="glow one"></div><div class="glow two"></div>
+<div class="boot" id="boot"><div class="boot-inner">
+ <div class="boot-logo">BLEH</div><div class="boot-sub">VOID VIOLET SYSTEM</div>
+ <div class="boot-log" id="bootLog">[ SYSTEM ] Initialising interface...</div>
+ <div class="progress"><i id="progress"></i></div>
+</div></div>
+
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">B</div><div>
+  <div class="brand-name">BLEH AI</div><div class="brand-sub">YOUR AI COMPANION</div>
+ </div></div>
+ <button class="icon-btn" onclick="refreshStatus()" aria-label="Refresh status">↻</button>
+</header>
+
+<main>
+<section class="view active" id="homeView">
+ <div class="hero">
+  <div class="hero-top"><span class="tag">VOID VIOLET // 01</span>
+   <span class="status"><i class="dot"></i> SYSTEM ONLINE</span></div>
+  <div class="character">
+   <svg viewBox="0 0 300 250" role="img" aria-label="BLEH anime character illustration">
+    <defs>
+     <linearGradient id="hood" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9b5de5"/><stop offset=".55" stop-color="#32164e"/><stop offset="1" stop-color="#10091b"/>
+     </linearGradient>
+     <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#9b654f"/><stop offset="1" stop-color="#442b32"/>
+     </linearGradient>
+     <linearGradient id="chain"><stop stop-color="#fff"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#fff"/></linearGradient>
+     <filter id="blur"><feGaussianBlur stdDeviation="7"/></filter>
+    </defs>
+    <ellipse cx="150" cy="225" rx="95" ry="12" fill="#a855f7" opacity=".3" filter="url(#blur)"/>
+    <circle cx="150" cy="105" r="88" fill="#8b5cf6" opacity=".1"/>
+    <path d="M55 250 Q55 177 93 155 L112 145 188 145 211 155 Q247 178 247 250Z" fill="url(#hood)" stroke="#9b5de5" stroke-width="2"/>
+    <path d="M91 158 Q76 93 104 49 Q122 20 151 20 Q185 20 205 54 Q230 99 207 160 L187 143 111 143Z" fill="#130b20" stroke="#a855f7" stroke-width="3"/>
+    <path d="M112 91 Q111 49 150 46 Q193 47 190 100 L181 145 Q169 161 149 161 Q126 160 117 143Z" fill="url(#skin)" stroke="#d7a18a" stroke-opacity=".3"/>
+    <path d="M108 95 Q106 42 148 37 Q184 35 196 76 Q174 60 157 65 Q130 62 108 95Z" fill="#09070d"/>
+    <path d="M117 105 Q130 98 141 105" fill="none" stroke="#160b17" stroke-width="4" stroke-linecap="round"/>
+    <path d="M159 105 Q174 98 185 105" fill="none" stroke="#160b17" stroke-width="4" stroke-linecap="round"/>
+    <path d="M126 119 Q134 115 141 119 M161 119 Q169 115 177 119" fill="none" stroke="#e6b0a0" stroke-width="2" opacity=".55"/>
+    <path d="M149 113 L145 128 152 130" fill="none" stroke="#3a2028" stroke-width="2" stroke-linecap="round"/>
+    <path d="M139 139 Q150 145 163 138" fill="none" stroke="#29151d" stroke-width="2" stroke-linecap="round"/>
+    <path d="M116 149 Q150 177 184 149 L197 250 102 250Z" fill="#08070d" stroke="#6e3a9d" stroke-width="2"/>
+    <path d="M104 164 Q150 204 196 164" fill="none" stroke="url(#chain)" stroke-width="3"/>
+    <path d="M150 183 L150 198 157 203 150 211 143 203Z" fill="#d8b4fe" stroke="#fff" stroke-width="1"/>
+    <path d="M76 191 Q91 178 108 183 M224 191 Q208 178 192 183" fill="none" stroke="#a855f7" stroke-width="4" opacity=".8"/>
+    <path d="M65 250 Q77 215 108 209 M235 250 Q223 215 192 209" fill="none" stroke="#4c2870" stroke-width="8"/>
+    <path d="M92 67 Q104 17 151 17 Q205 17 215 73" fill="none" stroke="#c084fc" stroke-width="2" opacity=".65"/>
+   </svg>
+  </div>
+  <div class="hero-bottom"><h1>VOID VIOLET</h1>
+   <p>Quiet mind. Sharp intelligence. Always evolving.</p><div class="hero-line"></div>
+  </div>
+ </div>
+
+ <div class="section-head" style="margin-top:23px">
+  <h2>QUICK ACCESS</h2><span class="muted">YOUR COMMAND CENTRE</span>
+ </div>
+ <div class="cards">
+  <button class="tile" onclick="showView('chat')"><div class="tile-icon">✦</div><strong>CHAT WITH BLEH</strong><small>Talk to your AI companion</small></button>
+  <button class="tile" onclick="showView('devices')"><div class="tile-icon">⌘</div><strong>PHONE CONTROL</strong><small>Available device actions</small></button>
+  <button class="tile" onclick="refreshStatus()"><div class="tile-icon">◈</div><strong>SYSTEM STATUS</strong><small>Check phone information</small></button>
+  <button class="tile" onclick="startVoice()"><div class="tile-icon">♫</div><strong>VOICE INPUT</strong><small>Speak to BLEH</small></button>
+ </div>
+
+ <div class="status-card">
+  <div class="status-row"><strong>DEVICE OVERVIEW</strong><span class="pill" id="connection">CHECKING...</span></div>
+  <div class="status-grid">
+   <div class="stat"><span>BATTERY</span><b id="battery">--</b></div>
+   <div class="stat"><span>STORAGE</span><b id="storage">--</b></div>
+   <div class="stat"><span>WI-FI</span><b id="wifi">--</b></div>
+   <div class="stat"><span>SHIZUKU</span><b id="shizuku">--</b></div>
+  </div>
+  <div class="wave" aria-hidden="true">
+   <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="chatView">
+ <div class="section-head"><h2>BLEH CONVERSATION</h2><span class="muted">AI CHAT</span></div>
+ <div class="chatbox">
+  <div class="chathead"><strong style="font-size:12px">✦ BLEH AI</strong><span class="status"><i class="dot"></i> READY</span></div>
+  <div class="log" id="log"><div class="msg sys">Conversation started</div>
+   <div class="msg bot">Yo. I'm here. What's on your mind?</div>
+  </div>
+  <div class="composer">
+   <button class="mic" onclick="startVoice()" title="Voice input">🎙</button>
+   <input id="message" placeholder="Message BLEH..." autocomplete="off"
+    onkeydown="if(event.key==='Enter')sendMessage()">
+   <button class="send" onclick="sendMessage()">➤</button>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="devicesView">
+ <div class="section-head"><h2>DEVICE CONTROL</h2><span class="muted">APPROVED ACTIONS</span></div>
+ <div class="action-list">
+  <button class="action" onclick="phoneAction('open_app','whatsapp')"><span><strong>Open WhatsApp</strong><small>Launch WhatsApp on your phone</small></span><em>↗</em></button>
+  <button class="action" onclick="phoneAction('open_app','camera')"><span><strong>Open Camera</strong><small>Launch the camera app</small></span><em>↗</em></button>
+  <button class="action" onclick="phoneAction('open_app','settings')"><span><strong>Open Settings</strong><small>Open Android settings</small></span><em>↗</em></button>
+  <button class="action" onclick="phoneAction('open_app','discord')"><span><strong>Open Discord</strong><small>Launch Discord if installed</small></span><em>↗</em></button>
+  <button class="action" onclick="phoneAction('flashlight','on')"><span><strong>Flashlight ON</strong><small>Turn on the phone torch</small></span><em>◉</em></button>
+  <button class="action" onclick="phoneAction('flashlight','off')"><span><strong>Flashlight OFF</strong><small>Turn off the phone torch</small></span><em>○</em></button>
+ </div>
+ <p class="muted" style="line-height:1.7;margin-top:15px">Actions depend on Termux permissions and the phone tools installed on your device.</p>
+</section>
+
+<section class="view" id="profileView">
+ <div class="profile">
+  <div class="logo">B</div><h2>BLEH AI</h2>
+  <p>VOID VIOLET interface. Your AI companion, connected to your local BLEH backend.</p>
+  <p><b>Dashboard:</b> VOID VIOLET<br><b>Connection:</b> Local server<br><b>Interface:</b> Mobile</p>
+  <button class="action" style="width:100%" onclick="refreshStatus()"><span><strong>Refresh connection</strong><small>Check the BLEH backend</small></span><em>↻</em></button>
+ </div>
+</section>
+</main>
+
+<nav class="bottom">
+ <button class="nav active" data-view="home" onclick="showView('home')"><span>⌂</span>HOME</button>
+ <button class="nav" data-view="chat" onclick="showView('chat')"><span>✦</span>CHAT</button>
+ <button class="nav" data-view="devices" onclick="showView('devices')"><span>⌘</span>DEVICES</button>
+ <button class="nav" data-view="profile" onclick="showView('profile')"><span>◉</span>PROFILE</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const TOKEN="__TOKEN__";
+const $=id=>document.getElementById(id);
+let busy=false;
+let recognition=null;
+
+function toast(message){
+ const el=$("toast");el.textContent=message;el.classList.add("show");
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+function showView(name){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ const view=$(name+"View");if(view)view.classList.add("active");
+ document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.view===name));
+ if(name==="chat")setTimeout(()=>$("message").focus(),100);
+}
+async function api(path,body){
+ const options={method:body===undefined?"GET":"POST",
+  headers:{"Accept":"application/json","Authorization":"Bearer "+TOKEN}};
+ if(body!==undefined){
+  options.headers["Content-Type"]="application/json";
+  options.body=JSON.stringify(body);
+ }
+ const response=await fetch(path,options);
+ let data={};
+ try{data=await response.json()}catch(e){throw new Error("Invalid server response")}
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ return data;
+}
+function valueText(v){
+ if(v===undefined||v===null||v==="")return "Unavailable";
+ if(typeof v==="object"){
+  if(v.percentage!==undefined)return v.percentage+"%";
+  if(v.percent!==undefined)return v.percent+"%";
+  if(v.level!==undefined)return v.level+"%";
+  if(v.used!==undefined&&v.total!==undefined)return v.used+" / "+v.total;
+  if(v.status!==undefined)return String(v.status);
+  return JSON.stringify(v);
+ }
+ return String(v);
+}
+async function refreshStatus(){
+ $("connection").textContent="CHECKING...";
+ try{
+  const d=await api("/api/status");
+  $("battery").textContent=valueText(d.battery);
+  $("storage").textContent=valueText(d.storage);
+  $("wifi").textContent=valueText(d.wifi);
+  $("shizuku").textContent=valueText(d.shizuku);
+  $("connection").textContent="CONNECTED";
+  toast("BLEH backend connected");
+ }catch(e){
+  $("connection").textContent="OFFLINE";
+  toast("Status unavailable: "+e.message);
+ }
+}
+async function phoneAction(type,value){
+ try{
+  const result=await api("/api/action",{type,value});
+  toast(result.result||"Action completed");
+ }catch(e){toast("Action failed: "+e.message)}
+}
+function addMessage(text,kind){
+ const el=document.createElement("div");el.className="msg "+kind;
+ el.textContent=text;$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight;
+}
+async function sendMessage(){
+ const input=$("message");const message=input.value.trim();
+ if(!message||busy)return;
+ input.value="";addMessage(message,"you");busy=true;
+ const wait=document.createElement("div");wait.className="msg sys";wait.textContent="BLEH is thinking...";
+ $("log").appendChild(wait);$("log").scrollTop=$("log").scrollHeight;
+ try{
+  const data=await api("/api/chat",{message});
+  wait.remove();const reply=String(data.reply??"I couldn't produce a reply.");
+  addMessage(reply,"bot");
+  if(window.speechSynthesis&&voiceReplies){
+   const utterance=new SpeechSynthesisUtterance(reply);
+   utterance.rate=1;window.speechSynthesis.speak(utterance);
+  }
+ }catch(e){wait.remove();addMessage("Connection error: "+e.message,"sys")}
+ finally{busy=false;input.focus()}
+}
+let voiceReplies=false;
+async function startBackendVoice(){
+ try{
+  toast("Listening... speak within 10 seconds");
+  const data=await api("/api/voice",{});
+  const spoken=String(data.transcript||"").trim();
+  if(!spoken)throw new Error("No speech was recognised");
+  $("message").value=spoken;showView("chat");sendMessage();
+ }catch(e){toast("Voice input failed: "+e.message)}
+}
+async function startVoice(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){await startBackendVoice();return}
+ if(recognition){try{recognition.stop()}catch(e){}}
+ recognition=new Speech();recognition.lang=navigator.language||"en-US";recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+ recognition.onstart=()=>toast("Listening... speak now");
+ recognition.onresult=e=>{
+  const spoken=e.results[0][0].transcript;
+  $("message").value=spoken;showView("chat");sendMessage();
+ };
+ recognition.onerror=e=>{
+  toast("Voice input: "+e.error);
+  if(["not-allowed","service-not-allowed","network"].includes(e.error))startBackendVoice();
+ };
+ recognition.onend=()=>{recognition=null};
+ try{recognition.start()}catch(e){recognition=null;await startBackendVoice()}
+}
+$("message").addEventListener("focus",()=>showView("chat"));
+
+async function boot(){
+ const lines=["[ SYSTEM ] Loading VOID VIOLET...",
+ "[ UI ] Rendering interface...",
+ "[ CORE ] Connecting to local BLEH server...",
+ "[ READY ] Welcome back."];
+ const log=$("bootLog");
+ for(let i=0;i<lines.length;i++){
+  log.textContent+= "\n"+lines[i];
+  $("progress").style.width=((i+1)*25)+"%";
+  await new Promise(r=>setTimeout(r,260));
+ }
+ await new Promise(r=>setTimeout(r,350));
+ $("boot").style.opacity="0";
+ setTimeout(()=>$("boot").remove(),550);
+ refreshStatus();
+}
+boot();
+</script>
+</body>
+</html>

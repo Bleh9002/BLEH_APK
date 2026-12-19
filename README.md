@@ -29,7 +29,7 @@ After changing this setting, fully close and reopen Termux.
 ## Backend starter
 
 ~/bleh_start.sh starts only the dashboard.
-It does not launch another interactive JARVIS session.
+It does not launch another interactive BLEH session.
 
 ## Build
 
@@ -46,3 +46,13 @@ The APK depends on Termux remaining installed and available.
 It connects to 127.0.0.1:8765.
 The dashboard must bind 127.0.0.1 only (verify in dashboard_server.py).
 The APK does not package API credentials.
+
+## Integrated BLEH backend
+
+The Python backend now lives at the repository root:
+- `dashboard_server.py` serves the local dashboard on `127.0.0.1:8765`.
+- `ai_brain.py` provides the AI engine and provider fallback.
+- `bleh_ai.py`, `phone_tools.py`, `proactive.py`, `speech_input.py`, and `storage_manager.py` provide assistant, device, voice, reminder, and storage functions.
+- `dashboard_void_violet.html` provides the dashboard interface.
+
+The Android WebView starts the existing Termux startup script and connects to the local dashboard. API credentials must remain in private Termux configuration files and must never be committed.
