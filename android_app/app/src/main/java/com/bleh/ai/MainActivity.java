@@ -1,7 +1,8 @@
 package com.bleh.ai;
 
 import android.Manifest;
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -15,7 +16,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
 
     private static final String URL = "http://127.0.0.1:8765/";
     private static final int REQUEST_AUDIO_PERMISSION = 4102;
@@ -86,6 +87,18 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (web != null && web.canGoBack()) {
+                    web.goBack();
+                } else {
+                    finish();
+                }
+            }
+        });
+
         startTermux();
         web.loadUrl(URL);
     }
@@ -209,15 +222,6 @@ public class MainActivity extends Activity {
         web.loadDataWithBaseURL(
             URL, html, "text/html", "UTF-8", null
         );
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
-        }
     }
 
     @Override
