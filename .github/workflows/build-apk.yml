@@ -2,21 +2,47 @@ name: BLEH Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     paths:
       - 'android_app/**'
       - '.github/workflows/build-apk.yml'
+      - 'ai_brain.py'
+      - 'bleh_ai.py'
+      - 'dashboard_server.py'
+      - 'dashboard_void_violet.html'
+      - 'phone_tools.py'
+      - 'proactive.py'
+      - 'speech_input.py'
+      - 'storage_manager.py'
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  validate-and-build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python syntax
+        run: |
+          python -m py_compile ai_brain.py bleh_ai.py dashboard_server.py phone_tools.py proactive.py speech_input.py storage_manager.py
+
+      - name: Check patch whitespace
+        if: github.event_name == 'pull_request'
+        run: git diff --check "origin/${{ github.base_ref }}...HEAD"
 
       - name: Install Java 17
         uses: actions/setup-java@v4
