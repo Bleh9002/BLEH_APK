@@ -186,6 +186,26 @@ main{color:var(--text)}
   .dashboard-card,.quick-grid button,.feature-card,.side-menu button{transition:none!important}
   .character svg{transform:none!important;will-change:auto!important}
 }
+
+/* Smooth, lightweight BLEH motion system */
+@keyframes blehViewIn{from{opacity:0;transform:translate3d(0,12px,0) scale(.992)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes blehMessageIn{from{opacity:0;transform:translate3d(0,9px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes blehAvatarFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-5px,0)}}
+@keyframes blehSoftPulse{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes blehRipple{from{transform:scale(0);opacity:.28}to{transform:scale(3.2);opacity:0}}
+.view.active.view-enter{animation:blehViewIn .24s cubic-bezier(.2,.75,.25,1) both}
+.msg.msg-enter{animation:blehMessageIn .2s cubic-bezier(.2,.75,.25,1) both}
+.hero.depth-on .character svg{animation:blehAvatarFloat 5s ease-in-out infinite}
+.status .dot{animation:blehSoftPulse 2.2s ease-in-out infinite}
+button{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button.bleh-ripple:after{content:"";position:absolute;left:var(--ripple-x,50%);top:var(--ripple-y,50%);width:34px;height:34px;border-radius:50%;background:#c9c0ff;pointer-events:none;transform:translate(-50%,-50%) scale(0);animation:blehRipple .48s ease-out forwards}
+@media (hover:none),(pointer:coarse){
+ .hero.depth-on .character svg{animation:blehAvatarFloat 6s ease-in-out infinite}
+ .status .dot{animation:blehSoftPulse 2.8s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){
+ .view.active.view-enter,.msg.msg-enter,.hero.depth-on .character svg,.status .dot,button.bleh-ripple:after{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -326,9 +346,13 @@ function toast(message){
  clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2800);
 }
 function showView(name){
- document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ const view=$(name+"View");
+ if(!view)return;
+ document.querySelectorAll(".view").forEach(v=>{v.classList.remove("active","view-enter")});
  document.querySelectorAll(".side-menu button").forEach((b,i)=>b.classList.toggle("active",name==="home"&&i===0));
- const view=$(name+"View");if(view)view.classList.add("active");
+ view.classList.add("active");
+ void view.offsetWidth;
+ view.classList.add("view-enter");
  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.view===name));
  if(name==="chat")setTimeout(()=>$("message").focus(),100);
 }
@@ -429,7 +453,7 @@ async function importBlehBackup(event){
  finally{event.target.value=""}
 }
 function addMessage(text,kind){
- const el=document.createElement("div");el.className="msg "+kind;
+ const el=document.createElement("div");el.className="msg "+kind+" msg-enter";
  el.textContent=text;$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight;
  if(kind==="bot"||kind==="you")saveBlehLocal();
 }
@@ -517,6 +541,20 @@ async function startVoice(){
  recognition.onend=()=>{recognition=null;document.querySelectorAll(".mic").forEach(b=>b.classList.remove("listening"));if(!busy)$("voiceStatus").textContent="Voice input ready"};
  try{recognition.start()}catch(e){recognition=null;await startBackendVoice()}
 }
+// Small delegated tap feedback; no per-button listeners or continuous timers.
+document.addEventListener("pointerdown",event=>{
+ const button=event.target.closest("button");
+ if(!button||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const rect=button.getBoundingClientRect();
+ button.style.setProperty("--ripple-x",(event.clientX-rect.left)+"px");
+ button.style.setProperty("--ripple-y",(event.clientY-rect.top)+"px");
+ button.classList.remove("bleh-ripple");
+ void button.offsetWidth;
+ button.classList.add("bleh-ripple");
+},{passive:true});
+document.addEventListener("animationend",event=>{
+ if(event.animationName==="blehRipple")event.target.classList.remove("bleh-ripple");
+});
 $("message").addEventListener("focus",()=>showView("chat"));
 
 function updateLocalClock(){const el=$("localClock");if(el)el.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date())}
