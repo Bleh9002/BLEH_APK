@@ -11,7 +11,7 @@
 
     <application
         android:label="BLEH AI"
-        android:icon="@drawable/ic_bleh"
+        android:icon="@drawable/bleh_launcher_icon"
         android:usesCleartextTraffic="true"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
