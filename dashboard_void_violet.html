@@ -358,12 +358,13 @@ let depthEnabled=true;
 let activeUtterance=null;
 async function startBackendVoice(){
  try{
-  toast("Listening... speak within 10 seconds");
+  toast("Listening... speak within 10 seconds");$("voiceStatus").textContent="Listening through Termux voice service...";
   const data=await api("/api/voice",{});
   const spoken=String(data.transcript||"").trim();
   if(!spoken)throw new Error("No speech was recognised");
-  $("message").value=spoken;showView("chat");sendMessage();
- }catch(e){toast("Voice input failed: "+e.message)}
+  $("voiceStatus").textContent="Heard: "+spoken;$("message").value=spoken;showView("chat");sendMessage();
+ }catch(e){toast("Voice input failed: "+e.message);$("voiceStatus").textContent="Voice input unavailable: "+e.message}
+ finally{document.querySelectorAll(".mic").forEach(b=>b.classList.remove("listening"))}
 }
 async function speakReply(text){
  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){toast("Speech output is unavailable on this device");return}
@@ -392,7 +393,7 @@ function toggleDepth(){
 const avatarStage=document.querySelector(".character");
 avatarStage.addEventListener("pointermove",e=>{if(!depthEnabled)return;const r=avatarStage.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;const y=(e.clientY-r.top)/r.height-.5;const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-y",(x*22).toFixed(1)+"deg");svg.style.setProperty("--avatar-x",(-y*14).toFixed(1)+"deg")});
 avatarStage.addEventListener("pointerleave",()=>{const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-x","0deg");svg.style.setProperty("--avatar-y","0deg")});
-function startVoice(){
+async function startVoice(){
  const micButtons=document.querySelectorAll(".mic");micButtons.forEach(b=>b.classList.add("listening"));$("voiceStatus").textContent="Listening... speak now";
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){await startBackendVoice();return}
