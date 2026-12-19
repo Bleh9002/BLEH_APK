@@ -4,7 +4,7 @@ import time
 import urllib.request
 import urllib.error
 from pathlib import Path
-from assistant_tools import (calculate, current_datetime, save_note, list_notes, search_notes, add_task, list_tasks, complete_task)
+from assistant_tools import (calculate, convert_units, current_datetime, save_note, list_notes, search_notes, add_task, list_tasks, complete_task)
 from phone_tools import (
     battery_status, storage_status, wifi_status, device_status,
     open_app, flashlight, wifi_control, set_volume, set_brightness, jarvis_type_text, jarvis_adb_status,
@@ -32,6 +32,7 @@ TOOLS = [
     {"type":"function","function":{"name":"shizuku_installed_apps","description":"List installed third-party app package names through Shizuku. Read-only.","parameters":{"type":"object","properties":{},"required":[]}}},
     {"type":"function","function":{"name":"type_text","description":"Type user-approved text into the currently focused Android text field through Shizuku or ADB. Never presses Send or Enter. Only use when the user explicitly asks to type text.","parameters":{"type":"object","properties":{"text":{"type":"string","maxLength":2000}},"required":["text"]}}},
     {"type":"function","function":{"name":"calculate","description":"Safely calculate arithmetic or approved math functions.","parameters":{"type":"object","properties":{"expression":{"type":"string","maxLength":240}},"required":["expression"]}}},
+    {"type":"function","function":{"name":"convert_units","description":"Convert between supported length, mass, volume, time and temperature units. Use only when the user asks for a unit conversion.","parameters":{"type":"object","properties":{"value":{"type":"number"},"from_unit":{"type":"string","maxLength":30},"to_unit":{"type":"string","maxLength":30}},"required":["value","from_unit","to_unit"]}}},
     {"type":"function","function":{"name":"current_datetime","description":"Get the current local date, time and time zone from the phone.","parameters":{"type":"object","properties":{},"required":[]}}},
     {"type":"function","function":{"name":"save_note","description":"Save a user-requested note locally. Only save when the user asks to save note content.","parameters":{"type":"object","properties":{"title":{"type":"string","maxLength":100},"content":{"type":"string","maxLength":3000}},"required":["title","content"]}}},
     {"type":"function","function":{"name":"list_notes","description":"List locally saved BLEH notes.","parameters":{"type":"object","properties":{},"required":[]}}},
@@ -68,6 +69,8 @@ def execute_tool(name, args):
         return "Invalid tool arguments."
     if name == "calculate":
         return calculate(args.get("expression"))
+    if name == "convert_units":
+        return convert_units(args.get("value"), args.get("from_unit"), args.get("to_unit"))
     if name == "current_datetime":
         return current_datetime()
     if name == "save_note":
