@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLEH CYBER AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070b13;color:#e8f1ff;font-family:Arial}
+header{padding:25px 18px;background:linear-gradient(135deg,#07152c,#102e59);border-bottom:1px solid #147bff}
+h1{margin:0;color:#39a5ff;letter-spacing:2px}
+header p{color:#a8c8ed;font-size:13px}
+main{padding:16px;max-width:700px;margin:auto}
+h2{font-size:17px;color:#55b5ff;margin-top:24px}
+.card{background:#0c1422;border:1px solid #1a3454;border-radius:13px;padding:16px;margin:12px 0}
+.card h3{color:#9bcfff}
+p{font-size:13px;color:#aab8ca;line-height:1.5}
+input{width:100%;padding:13px;background:#050a12;color:white;border:1px solid #24609a;border-radius:8px}
+button{background:#0879e8;color:white;border:0;border-radius:8px;padding:12px;margin-top:10px;font-weight:bold}
+button:disabled{opacity:.5}
+code,pre{display:block;background:#050a12;color:#70e6bd;padding:12px;border-radius:8px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
+.status{padding:13px;border:1px solid #174d80;background:#0b192a;border-radius:12px;margin-bottom:16px}
+#scanResult{min-height:45px}
+footer{text-align:center;color:#60758d;font-size:11px;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>BLEH CYBER AI</h1>
+<p>ANDROID SECURITY LAB · LEARN · INVESTIGATE · PROTECT</p>
+</header>
+<main>
+<div class="status">
+<strong>SYSTEM STATUS</strong><br><br>
+<span style="color:#48e6a0">● DASHBOARD READY</span><br>
+<small>Python · Nmap · DNS · WHOIS · Local backend</small>
+</div>
+
+<h2>01 / LIVE NETWORK SCAN</h2>
+<div class="card">
+<h3>BLEH Scanner</h3>
+<p>Enter a private or loopback IP address belonging to a device you own or have permission to test.</p>
+<input id="target" value="127.0.0.1" aria-label="Target IP address">
+<button id="scanButton" onclick="runScan()">START SCAN</button>
+<pre id="scanResult">Ready. Waiting for scan.</pre>
+</div>
+
+<h2>02 / DNS INVESTIGATION</h2>
+<div class="card">
+<p>Run in Termux:</p>
+<code>dig example.com</code>
+</div>
+
+<h2>03 / DOMAIN INTELLIGENCE</h2>
+<div class="card">
+<p>Run in Termux:</p>
+<code>whois example.com</code>
+</div>
+
+<h2>04 / YOUR SCAN REPORT</h2>
+<div class="card">
+<button onclick="loadReport()">LOAD LATEST REPORT</button>
+<pre id="report">No report loaded yet.</pre>
+</div>
+
+<h2>05 / DEVELOPMENT STATUS</h2>
+<div class="card">
+<p>✓ Python scanner<br>
+✓ DNS and reverse DNS<br>
+✓ Scan report saving<br>
+✓ Local dashboard<br>
+✓ Local Python backend<br>
+✓ Live scan interface<br>
+□ Scan history<br>
+□ Security learning modules<br>
+□ AI-assisted report explanations</p>
+</div>
+<footer>BLEH CYBER AI · PRIVATE LOCAL LAB<br>Only test systems you own or have permission to assess.</footer>
+</main>
+
+<script>
+async function runScan(){
+ const button=document.getElementById("scanButton");
+ const output=document.getElementById("scanResult");
+ const target=document.getElementById("target").value.trim();
+ button.disabled=true;
+ output.textContent="Scanning... Please wait.";
+ try{
+  const response=await fetch("http://127.0.0.1:8766/api/scan",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({target})
+  });
+  const data=await response.json();
+  if(!data.success)throw new Error(data.error);
+  output.textContent=data.report;
+ }catch(error){
+  output.textContent="Scan failed: "+error.message;
+ }
+ button.disabled=false;
+}
+async function loadReport(){
+ const output=document.getElementById("report");
+ try{
+  const response=await fetch("bleh_report.txt?time="+Date.now());
+  if(!response.ok)throw new Error("Report not found");
+  output.textContent=await response.text();
+ }catch(error){
+  output.textContent="Could not load report: "+error.message;
+ }
+}
+</script>
+</body>
+</html>
