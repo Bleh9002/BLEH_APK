@@ -47,11 +47,16 @@ It connects to 127.0.0.1:8765.
 The dashboard must bind 127.0.0.1 only (verify in dashboard_server.py).
 The APK does not package API credentials.
 
+## BLEH 3.0 assistant toolkit
+
+The AI backend includes a safe calculator, local date/time, private local notes, and a task list with completion tracking. Notes and tasks are stored in `~/.config/bleh/assistant_data.json` with owner-only file permissions. Existing chat memory, reminders, morning briefings, voice, device controls, and backups remain separate and preserved.
+
 ## Integrated BLEH backend
 
 The Python backend now lives at the repository root:
 - `dashboard_server.py` serves the local dashboard on `127.0.0.1:8765`.
 - `ai_brain.py` provides the AI engine and provider fallback.
+- `assistant_tools.py` provides safe local calculations, date/time, private notes, and task tracking.
 - `bleh_ai.py`, `phone_tools.py`, `proactive.py`, `speech_input.py`, and `storage_manager.py` provide assistant, device, voice, reminder, and storage functions.
 - `dashboard_void_violet.html` provides the dashboard interface.
 
