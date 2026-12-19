@@ -22,6 +22,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends ComponentActivity {
 
@@ -128,7 +130,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         startTermux();
-        web.loadUrl(URL);
+        waitForServerAndLoad();
     }
 
     public class BackupBridge {
@@ -279,6 +281,42 @@ public class MainActivity extends ComponentActivity {
                 Toast.LENGTH_LONG
             ).show();
         }
+    }
+
+    private void waitForServerAndLoad() {
+        Thread waiter = new Thread(() -> {
+            boolean ready = false;
+            for (int attempt = 0; attempt < 40; attempt++) {
+                HttpURLConnection connection = null;
+                try {
+                    connection = (HttpURLConnection) new URL(URL).openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(900);
+                    connection.setReadTimeout(1200);
+                    connection.setUseCaches(false);
+                    ready = connection.getResponseCode() == HttpURLConnection.HTTP_OK;
+                    if (ready) break;
+                } catch (Exception ignored) {
+                    // Termux may still be starting; retry without blocking the UI.
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+            final boolean serverReady = ready;
+            handler.post(() -> {
+                if (web == null || isFinishing()) return;
+                if (serverReady) web.loadUrl(URL);
+                else showRetryPage();
+            });
+        }, "BLEH-server-readiness");
+        waiter.setDaemon(true);
+        waiter.start();
     }
 
     private void showRetryPage() {
