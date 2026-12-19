@@ -206,6 +206,7 @@ button.bleh-ripple:after{content:"";position:absolute;left:var(--ripple-x,50%);t
 @media(prefers-reduced-motion:reduce){
  .view.active.view-enter,.msg.msg-enter,.hero.depth-on .character svg,.status .dot,button.bleh-ripple:after{animation:none!important}
 }
+body.motion-paused *{animation-play-state:paused!important}
 </style>
 </head>
 <body>
@@ -541,6 +542,10 @@ async function startVoice(){
  recognition.onend=()=>{recognition=null;document.querySelectorAll(".mic").forEach(b=>b.classList.remove("listening"));if(!busy)$("voiceStatus").textContent="Voice input ready"};
  try{recognition.start()}catch(e){recognition=null;await startBackendVoice()}
 }
+// Pause decorative motion while BLEH is in the background to save battery.
+document.addEventListener("visibilitychange",()=>{
+ document.body.classList.toggle("motion-paused",document.hidden);
+});
 // Small delegated tap feedback; no per-button listeners or continuous timers.
 document.addEventListener("pointerdown",event=>{
  const button=event.target.closest("button");
