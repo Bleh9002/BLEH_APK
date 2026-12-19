@@ -20,7 +20,8 @@ from bleh_ai import (
 from proactive import (
     handle_reminder_command,
     handle_briefing_command,
-    handle_morning_briefing_command
+    handle_morning_briefing_command,
+    start_reminder_monitor
 )
 
 HOST = "127.0.0.1"
@@ -436,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 def main():
+    # Start reminder and scheduled morning-briefing monitors for dashboard users.
+    start_reminder_monitor()
     server=ThreadingHTTPServer((HOST,PORT),Handler)
     server.daemon_threads=True
     print("JARVIS dashboard listening on http://127.0.0.1:8765")
