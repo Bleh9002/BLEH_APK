@@ -40,6 +40,43 @@ jobs:
         run: |
           python -m py_compile ai_brain.py bleh_ai.py dashboard_server.py phone_tools.py proactive.py speech_input.py storage_manager.py
 
+      - name: Validate dashboard JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ScriptExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_script = False
+                  self.parts = []
+                  self.current = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.in_script = True
+                      self.current = []
+
+              def handle_data(self, data):
+                  if self.in_script:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.in_script:
+                      self.parts.append("".join(self.current))
+                      self.in_script = False
+
+          parser = ScriptExtractor()
+          parser.feed(Path("dashboard_void_violet.html").read_text(encoding="utf-8"))
+          scripts = [part for part in parser.parts if part.strip()]
+          if not scripts:
+              raise SystemExit("No inline dashboard JavaScript found")
+          Path("/tmp/bleh-dashboard-check.js").write_text("\\n".join(scripts), encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline script block(s) for syntax validation")
+          PY
+          node --check /tmp/bleh-dashboard-check.js
+
       - name: Check patch whitespace
         if: github.event_name == 'pull_request'
         run: git diff --check "origin/${{ github.base_ref }}...HEAD"

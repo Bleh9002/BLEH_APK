@@ -22,6 +22,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends ComponentActivity {
 
@@ -30,6 +32,7 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private final Handler handler = new Handler();
     private boolean starting = false;
+    private boolean firstPageAnimated = false;
     private PermissionRequest pendingAudioRequest;
     private ValueCallback<Uri[]> pendingFileCallback;
     private static final int REQUEST_BACKUP_FILE = 4103;
@@ -39,6 +42,8 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(saved);
 
         web = new WebView(this);
+        web.setAlpha(0f);
+        web.setTranslationY(12f);
 
         web.getSettings().setJavaScriptEnabled(true);
         web.addJavascriptInterface(new BackupBridge(), "BlehNative");
@@ -81,6 +86,19 @@ public class MainActivity extends ComponentActivity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (!firstPageAnimated && view == web) {
+                    firstPageAnimated = true;
+                    view.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(360L)
+                        .start();
+                }
+            }
 
             @Override
             public boolean shouldOverrideUrlLoading(
@@ -128,7 +146,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         startTermux();
-        web.loadUrl(URL);
+        waitForServerAndLoad();
     }
 
     public class BackupBridge {
@@ -279,6 +297,42 @@ public class MainActivity extends ComponentActivity {
                 Toast.LENGTH_LONG
             ).show();
         }
+    }
+
+    private void waitForServerAndLoad() {
+        Thread waiter = new Thread(() -> {
+            boolean ready = false;
+            for (int attempt = 0; attempt < 40; attempt++) {
+                HttpURLConnection connection = null;
+                try {
+                    connection = (HttpURLConnection) new URL(URL).openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(900);
+                    connection.setReadTimeout(1200);
+                    connection.setUseCaches(false);
+                    ready = connection.getResponseCode() == HttpURLConnection.HTTP_OK;
+                    if (ready) break;
+                } catch (Exception ignored) {
+                    // Termux may still be starting; retry without blocking the UI.
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+            final boolean serverReady = ready;
+            handler.post(() -> {
+                if (web == null || isFinishing()) return;
+                if (serverReady) web.loadUrl(URL);
+                else showRetryPage();
+            });
+        }, "BLEH-server-readiness");
+        waiter.setDaemon(true);
+        waiter.start();
     }
 
     private void showRetryPage() {
