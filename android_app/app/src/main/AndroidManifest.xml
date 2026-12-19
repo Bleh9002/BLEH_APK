@@ -10,7 +10,7 @@
     </queries>
 
     <application
-        android:label="BLEH AI"
+        android:label="BLEH AI 3.0"
         android:icon="@drawable/bleh_launcher_icon"
         android:usesCleartextTraffic="true"
         android:allowBackup="false"
