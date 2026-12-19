@@ -228,9 +228,7 @@ main{padding:18px}
  <div class="section-head"><h2>BLEH CONVERSATION</h2><span class="muted">AI CHAT</span></div>
  <div class="chatbox">
   <div class="chathead"><strong style="font-size:12px">✦ BLEH AI</strong><span class="status"><i class="dot"></i> READY</span></div>
-  <div class="log" id="log"><div class="msg sys">Conversation started</div>
-   <div class="msg bot">Yo. I'm here. What's on your mind?</div>
-  </div>
+  <div class="log" id="log"></div>
   <div class="composer">
    <button class="mic" onclick="startVoice()" title="Voice input" aria-label="Start voice input" aria-pressed="false">🎙</button>
    <input id="message" placeholder="Message BLEH..." autocomplete="off"
@@ -258,6 +256,14 @@ main{padding:18px}
   <div class="logo">B</div><h2>BLEH AI</h2>
   <p>VOID VIOLET interface. Your AI companion, connected to your local BLEH backend.</p>
   <p><b>Dashboard:</b> VOID VIOLET<br><b>Connection:</b> Local server<br><b>Interface:</b> Mobile</p>
+  <div style="margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#10091b">
+   <strong style="font-size:12px">CHAT & SETTINGS BACKUP</strong>
+   <p class="muted" style="line-height:1.6">BLEH automatically saves conversations and preferences on this device. Export a backup before uninstalling, then import it after installing the new version.</p>
+   <button class="action" style="width:100%;margin-bottom:9px" onclick="exportBlehBackup()"><span><strong>Export backup</strong><small>Save chats and settings as a JSON file</small></span><em>↓</em></button>
+   <button class="action" style="width:100%" onclick="$('backupFile').click()"><span><strong>Import backup</strong><small>Restore a previously exported BLEH backup</small></span><em>↑</em></button>
+   <input id="backupFile" type="file" accept="application/json,.json" style="display:none" onchange="importBlehBackup(event)">
+   <div class="muted" id="backupStatus" style="margin-top:10px" aria-live="polite">Automatic local saving is enabled.</div>
+  </div>
   <button class="action" style="width:100%" onclick="refreshStatus()"><span><strong>Refresh connection</strong><small>Check the BLEH backend</small></span><em>↻</em></button>
  </div>
 </section>
@@ -335,9 +341,57 @@ async function phoneAction(type,value){
   toast(result.result||"Action completed");
  }catch(e){toast("Action failed: "+e.message)}
 }
+const BLEH_BACKUP_KEY="bleh_local_backup_v1";
+function getSavedMessages(){
+ try{const d=JSON.parse(localStorage.getItem(BLEH_BACKUP_KEY)||"{}");return Array.isArray(d.messages)?d.messages:[]}catch(e){return []}
+}
+function saveBlehLocal(){
+ try{
+  const messages=[...$("log").querySelectorAll(".msg.bot,.msg.you")].map(n=>({kind:n.classList.contains("you")?"you":"bot",text:n.textContent}));
+  localStorage.setItem(BLEH_BACKUP_KEY,JSON.stringify({version:1,updatedAt:new Date().toISOString(),messages,settings:{voiceReplies,depthEnabled}}));
+  const status=$("backupStatus");if(status)status.textContent="Saved on this device · "+messages.length+" messages";
+ }catch(e){const status=$("backupStatus");if(status)status.textContent="Device storage is full; export a backup."}
+}
+function restoreBlehLocal(){
+ let messages=getSavedMessages();
+ const settings=(()=>{try{return JSON.parse(localStorage.getItem(BLEH_BACKUP_KEY)||"{}").settings||{}}catch(e){return {}}})();
+ if(settings.voiceReplies!==undefined)voiceReplies=!!settings.voiceReplies;
+ if(settings.depthEnabled!==undefined)depthEnabled=!!settings.depthEnabled;
+ $("voiceBtn").textContent=voiceReplies?"♫ VOICE REPLIES: ON":"♫ VOICE REPLIES: OFF";
+ $("voiceBtn").classList.toggle("active",voiceReplies);$("voiceBtn").setAttribute("aria-pressed",String(voiceReplies));
+ $("depthBtn").textContent=depthEnabled?"◈ 3D VIEW: ON":"◈ 3D VIEW: OFF";
+ $("depthBtn").classList.toggle("active",depthEnabled);$("depthBtn").setAttribute("aria-pressed",String(depthEnabled));
+ document.querySelector(".hero").classList.toggle("depth-on",depthEnabled);
+ if(messages.length){messages.forEach(m=>addMessage(String(m.text||""),m.kind==="you"?"you":"bot"))}
+ else {addMessage("Conversation started","sys");addMessage("Yo. I'm here. What's on your mind?","bot")}
+ saveBlehLocal();
+}
+function exportBlehBackup(){
+ saveBlehLocal();
+ const payload=localStorage.getItem(BLEH_BACKUP_KEY)||JSON.stringify({version:1,messages:[],settings:{voiceReplies,depthEnabled}});
+ const blob=new Blob([payload],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");
+ a.href=url;a.download="BLEH_BACKUP_"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ $("backupStatus").textContent="Backup exported. Keep the JSON file somewhere safe.";
+}
+async function importBlehBackup(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  if(file.size>15*1024*1024)throw new Error("Backup file is too large");
+  const data=JSON.parse(await file.text());
+  if(data.version!==1||!Array.isArray(data.messages)||!data.settings)throw new Error("This is not a valid BLEH backup");
+  if(data.messages.length>50000||!data.messages.every(m=>m&&typeof m.text==="string"&&["bot","you"].includes(m.kind)))throw new Error("Backup contents are invalid");
+  localStorage.setItem(BLEH_BACKUP_KEY,JSON.stringify({version:1,updatedAt:new Date().toISOString(),messages:data.messages,settings:{voiceReplies:!!data.settings.voiceReplies,depthEnabled:!!data.settings.depthEnabled}}));
+  $("log").innerHTML="";restoreBlehLocal();$("backupStatus").textContent="Backup restored successfully.";
+  toast("BLEH backup restored");
+ }catch(e){$("backupStatus").textContent="Import failed: "+e.message;toast("Backup import failed")}
+ finally{event.target.value=""}
+}
 function addMessage(text,kind){
  const el=document.createElement("div");el.className="msg "+kind;
  el.textContent=text;$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight;
+ if(kind==="bot"||kind==="you")saveBlehLocal();
 }
 async function sendMessage(){
  const input=$("message");const message=input.value.trim();
@@ -378,14 +432,14 @@ async function speakReply(text){
  window.speechSynthesis.speak(utterance);
 }
 function speakToggle(){
- voiceReplies=!voiceReplies;const b=$("voiceBtn");
+ voiceReplies=!voiceReplies;saveBlehLocal();const b=$("voiceBtn");
  b.textContent=voiceReplies?"♫ VOICE REPLIES: ON":"♫ VOICE REPLIES: OFF";
  b.classList.toggle("active",voiceReplies);b.setAttribute("aria-pressed",String(voiceReplies));
  if(!voiceReplies&&window.speechSynthesis){window.speechSynthesis.cancel();document.querySelector(".hero").classList.remove("speaking")}
  $("voiceStatus").textContent=voiceReplies?"Voice replies enabled":"Voice replies muted";
 }
 function toggleDepth(){
- depthEnabled=!depthEnabled;const hero=document.querySelector(".hero");const b=$("depthBtn");
+ depthEnabled=!depthEnabled;saveBlehLocal();const hero=document.querySelector(".hero");const b=$("depthBtn");
  hero.classList.toggle("depth-on",depthEnabled);b.classList.toggle("active",depthEnabled);
  b.textContent=depthEnabled?"◈ 3D VIEW: ON":"◈ 3D VIEW: OFF";b.setAttribute("aria-pressed",String(depthEnabled));
  if(!depthEnabled){const svg=document.querySelector(".character svg");svg.style.setProperty("--avatar-x","0deg");svg.style.setProperty("--avatar-y","0deg")}
@@ -415,6 +469,7 @@ async function startVoice(){
 $("message").addEventListener("focus",()=>showView("chat"));
 
 async function boot(){
+ restoreBlehLocal();
  const lines=["[ SYSTEM ] Loading VOID VIOLET...",
  "[ UI ] Rendering interface...",
  "[ CORE ] Connecting to local BLEH server...",
