@@ -13,3 +13,18 @@ conversation.json
 profile.json
 reminders.json
 morning.json
+
+# BLEH backend runtime/private data
+.env
+*.env
+*.log
+*.sqlite
+*.sqlite3
+*.db
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+config-bleh/
+user_data/
+backups/
