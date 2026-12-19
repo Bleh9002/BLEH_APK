@@ -32,6 +32,7 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private final Handler handler = new Handler();
     private boolean starting = false;
+    private boolean firstPageAnimated = false;
     private PermissionRequest pendingAudioRequest;
     private ValueCallback<Uri[]> pendingFileCallback;
     private static final int REQUEST_BACKUP_FILE = 4103;
@@ -41,6 +42,8 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(saved);
 
         web = new WebView(this);
+        web.setAlpha(0f);
+        web.setTranslationY(12f);
 
         web.getSettings().setJavaScriptEnabled(true);
         web.addJavascriptInterface(new BackupBridge(), "BlehNative");
@@ -83,6 +86,19 @@ public class MainActivity extends ComponentActivity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (!firstPageAnimated && view == web) {
+                    firstPageAnimated = true;
+                    view.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(360L)
+                        .start();
+                }
+            }
 
             @Override
             public boolean shouldOverrideUrlLoading(
