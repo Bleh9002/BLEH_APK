@@ -232,7 +232,7 @@ main{padding:18px}
    <div class="msg bot">Yo. I'm here. What's on your mind?</div>
   </div>
   <div class="composer">
-   <button class="mic" onclick="startVoice()" title="Voice input">🎙</button>
+   <button class="mic" onclick="startVoice()" title="Voice input" aria-label="Start voice input" aria-pressed="false">🎙</button>
    <input id="message" placeholder="Message BLEH..." autocomplete="off"
     onkeydown="if(event.key==='Enter')sendMessage()">
    <button class="send" onclick="sendMessage()">➤</button>
@@ -364,7 +364,7 @@ async function startBackendVoice(){
   if(!spoken)throw new Error("No speech was recognised");
   $("voiceStatus").textContent="Heard: "+spoken;$("message").value=spoken;showView("chat");sendMessage();
  }catch(e){toast("Voice input failed: "+e.message);$("voiceStatus").textContent="Voice input unavailable: "+e.message}
- finally{document.querySelectorAll(".mic").forEach(b=>b.classList.remove("listening"))}
+ finally{document.querySelectorAll(".mic").forEach(b=>{b.classList.remove("listening");b.setAttribute("aria-pressed","false")})}
 }
 async function speakReply(text){
  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){toast("Speech output is unavailable on this device");return}
@@ -394,7 +394,7 @@ const avatarStage=document.querySelector(".character");
 avatarStage.addEventListener("pointermove",e=>{if(!depthEnabled)return;const r=avatarStage.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;const y=(e.clientY-r.top)/r.height-.5;const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-y",(x*22).toFixed(1)+"deg");svg.style.setProperty("--avatar-x",(-y*14).toFixed(1)+"deg")});
 avatarStage.addEventListener("pointerleave",()=>{const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-x","0deg");svg.style.setProperty("--avatar-y","0deg")});
 async function startVoice(){
- const micButtons=document.querySelectorAll(".mic");micButtons.forEach(b=>b.classList.add("listening"));$("voiceStatus").textContent="Listening... speak now";
+ const micButtons=document.querySelectorAll(".mic");micButtons.forEach(b=>{b.classList.add("listening");b.setAttribute("aria-pressed","true")});$("voiceStatus").textContent="Listening... speak now";
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){await startBackendVoice();return}
  if(recognition){try{recognition.stop()}catch(e){}}
