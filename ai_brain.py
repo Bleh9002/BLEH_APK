@@ -342,7 +342,7 @@ def offline_brain(history):
     if any(x in words for x in ("what time", "current time", "what date", "today's date", "current date")):
         return current_datetime()
     if words.startswith(("calculate ", "what is ", "what's ")):
-        expression = re.sub(r"^(calculate|what is|what's)\\s+", "", user_text.strip(), flags=re.I)
+        expression = re.sub(r"^(calculate|what is|what's)\s+", "", user_text.strip(), flags=re.I)
         if re.search(r"[0-9][0-9 .+*/()%^-]*", expression):
             return calculate(expression)
     if any(x in words for x in ("my notes", "list notes", "show notes")):
