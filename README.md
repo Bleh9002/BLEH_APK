@@ -8,7 +8,7 @@ Architecture:
 - AI engine: existing BLEH Python backend.
 - Android controls: existing Termux API and Shizuku integrations.
 
-The APK is not a self-contained Python application.
+The APK is not a self-contained Python application.\n\nBLEH 3.0 uses application ID `com.bleh.ai.v3` so it can be installed alongside the older BLEH app without requiring its removal or overwriting its private data. This is a side-by-side installation, not an in-place update. Keep the old app until the new one is verified.
 
 ## Requirements on the phone
 
