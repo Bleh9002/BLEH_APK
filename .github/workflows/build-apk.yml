@@ -40,6 +40,29 @@ jobs:
         run: |
           python -m py_compile ai_brain.py assistant_tools.py bleh_ai.py dashboard_server.py phone_tools.py proactive.py speech_input.py storage_manager.py
 
+      - name: Test local assistant utilities
+        run: |
+          python - <<'PY'
+          import tempfile
+          from pathlib import Path
+          import assistant_tools as tools
+
+          with tempfile.TemporaryDirectory() as folder:
+              tools.DATA_FILE = Path(folder) / "assistant_data.json"
+              assert tools.calculate("2 + 3 * 4").endswith("= 14")
+              assert tools.calculate("sqrt(81)").endswith("= 9")
+              assert "divides by zero" in tools.calculate("5 / 0")
+              assert "couldn't calculate" in tools.calculate("__import__('os')")
+              assert "Local date:" in tools.current_datetime()
+              assert tools.save_note("Build test", "BLEH notes work.").startswith("Saved note")
+              assert "BLEH notes work" in tools.search_notes("notes work")
+              assert tools.add_task("Verify the BLEH 3.0 build").startswith("Added task")
+              assert "Verify the BLEH 3.0 build" in tools.list_tasks()
+              assert tools.complete_task(1).startswith("Marked task #1 complete")
+              assert "[x] #1" in tools.list_tasks()
+          print("BLEH assistant utility tests passed")
+          PY
+
       - name: Validate dashboard JavaScript
         run: |
           python - <<'PY'
