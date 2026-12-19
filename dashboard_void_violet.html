@@ -339,20 +339,32 @@ async function sendMessage(){
  finally{busy=false;input.focus()}
 }
 let voiceReplies=false;
-function startVoice(){
+async function startBackendVoice(){
+ try{
+  toast("Listening... speak within 10 seconds");
+  const data=await api("/api/voice",{});
+  const spoken=String(data.transcript||"").trim();
+  if(!spoken)throw new Error("No speech was recognised");
+  $("message").value=spoken;showView("chat");sendMessage();
+ }catch(e){toast("Voice input failed: "+e.message)}
+}
+async function startVoice(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){toast("Voice recognition is not supported by this browser.");return}
+ if(!Speech){await startBackendVoice();return}
  if(recognition){try{recognition.stop()}catch(e){}}
- recognition=new Speech();recognition.lang="en-US";recognition.interimResults=false;
+ recognition=new Speech();recognition.lang=navigator.language||"en-US";recognition.interimResults=false;
  recognition.maxAlternatives=1;
  recognition.onstart=()=>toast("Listening... speak now");
  recognition.onresult=e=>{
   const spoken=e.results[0][0].transcript;
   $("message").value=spoken;showView("chat");sendMessage();
  };
- recognition.onerror=e=>toast("Voice input: "+e.error);
+ recognition.onerror=e=>{
+  toast("Voice input: "+e.error);
+  if(["not-allowed","service-not-allowed","network"].includes(e.error))startBackendVoice();
+ };
  recognition.onend=()=>{recognition=null};
- try{recognition.start()}catch(e){toast("Couldn't start voice input")}
+ try{recognition.start()}catch(e){recognition=null;await startBackendVoice()}
 }
 $("message").addEventListener("focus",()=>showView("chat"));
 

@@ -1,10 +1,13 @@
 package com.bleh.ai;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -15,9 +18,11 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
 
     private static final String URL = "http://127.0.0.1:8765/";
+    private static final int REQUEST_AUDIO_PERMISSION = 4102;
     private WebView web;
     private final Handler handler = new Handler();
     private boolean starting = false;
+    private PermissionRequest pendingAudioRequest;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -32,7 +37,19 @@ public class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
 
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> handleWebPermissionRequest(request));
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingAudioRequest == request) {
+                    pendingAudioRequest = null;
+                }
+            }
+        });
 
         web.setWebViewClient(new WebViewClient() {
 
@@ -71,6 +88,62 @@ public class MainActivity extends Activity {
         setContentView(web);
         startTermux();
         web.loadUrl(URL);
+    }
+
+    private void handleWebPermissionRequest(PermissionRequest request) {
+        Uri origin = Uri.parse(request.getOrigin().toString());
+        boolean localOrigin = "http".equals(origin.getScheme())
+            && "127.0.0.1".equals(origin.getHost())
+            && (origin.getPort() == -1 || origin.getPort() == 8765);
+
+        String[] resources = request.getResources();
+        boolean audioOnly = resources != null && resources.length == 1
+            && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
+
+        if (!localOrigin || !audioOnly) {
+            request.deny();
+            return;
+        }
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            return;
+        }
+
+        if (pendingAudioRequest != null && pendingAudioRequest != request) {
+            pendingAudioRequest.deny();
+        }
+        pendingAudioRequest = request;
+        requestPermissions(
+            new String[]{Manifest.permission.RECORD_AUDIO},
+            REQUEST_AUDIO_PERMISSION
+        );
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+        int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode != REQUEST_AUDIO_PERMISSION) return;
+
+        PermissionRequest request = pendingAudioRequest;
+        pendingAudioRequest = null;
+
+        if (request == null) return;
+
+        if (grantResults.length > 0
+            && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            request.deny();
+            Toast.makeText(
+                this,
+                "Microphone permission is needed for voice input.",
+                Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     private void startTermux() {
@@ -150,6 +223,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+
+        if (pendingAudioRequest != null) {
+            pendingAudioRequest.deny();
+            pendingAudioRequest = null;
+        }
 
         if (web != null) {
             web.destroy();

@@ -264,15 +264,24 @@ function speakToggle(){
  b.textContent=voiceReplies?"♫  VOICE ON":"♫  VOICE OFF";b.classList.toggle("active",voiceReplies);
  document.getElementById("voiceStatus").textContent="Voice replies "+(voiceReplies?"enabled":"disabled");
 }
+async function backendListen(){
+ try{
+  document.getElementById("voiceStatus").textContent="Listening... speak within 10 seconds";
+  let result=await api("/api/voice",{});
+  document.getElementById("message").value=String(result.transcript||"");
+  if(!document.getElementById("message").value.trim())throw Error("No speech was recognised");
+  document.getElementById("form").requestSubmit();
+ }catch(e){document.getElementById("voiceStatus").textContent="Voice input failed: "+e.message;}
+}
 function listen(){
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){document.getElementById("voiceStatus").textContent="Speech recognition isn't supported here. Use the keyboard or BLEH voice launcher.";return;}
- let recognition=new Speech();recognition.lang="en-US";recognition.interimResults=false;
+ if(!Speech){backendListen();return;}
+ let recognition=new Speech();recognition.lang=navigator.language||"en-US";recognition.interimResults=false;
  recognition.onstart=()=>{document.getElementById("voiceStatus").textContent="Listening...";document.getElementById("listenbtn").classList.add("active");setState("LISTENING","VOICE INPUT ACTIVE");};
  recognition.onresult=e=>{document.getElementById("message").value=e.results[0][0].transcript;document.getElementById("form").requestSubmit();};
- recognition.onerror=e=>{document.getElementById("voiceStatus").textContent="Voice error: "+e.error;setState("BLEH IS READY","AWARE · CONNECTED · WAITING");};
+ recognition.onerror=e=>{document.getElementById("voiceStatus").textContent="Voice error: "+e.error;setState("BLEH IS READY","AWARE · CONNECTED · WAITING");if(["not-allowed","service-not-allowed","network"].includes(e.error))backendListen();};
  recognition.onend=()=>{document.getElementById("listenbtn").classList.remove("active");if(!busy)setState("BLEH IS READY","AWARE · CONNECTED · WAITING");};
- recognition.start();
+ try{recognition.start()}catch(e){backendListen()}
 }
 function updateClock(){document.getElementById("clock").innerHTML="SYSTEM TIME<br>"+new Date().toLocaleTimeString();}
 updateClock();setInterval(updateClock,1000);refreshStatus();setInterval(refreshStatus,30000);
@@ -370,6 +379,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size")
             data=json.loads(self.rfile.read(length))
             path=urlparse(self.path).path
+
+            if path == "/api/voice":
+                from speech_input import listen
+                transcript = listen()
+                if not isinstance(transcript, str) or not transcript.strip():
+                    raise ValueError("No speech was recognised")
+                self.send_json(200, {"transcript": transcript.strip()})
+                return
 
             if path == "/api/action":
                 kind=data.get("type")
