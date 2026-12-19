@@ -99,6 +99,7 @@ main{padding:18px}
 .nav span{display:block;font-size:19px;margin-bottom:4px}
 .nav.active{color:#d8b4fe}
 .view{display:none}.view.active{display:block}
+.assistant-shortcuts{display:flex;gap:7px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none}.assistant-shortcuts::-webkit-scrollbar{display:none}.assistant-shortcuts button{flex:0 0 auto;border:1px solid #535aa0;border-radius:999px;background:#191d3b;color:#d8d2ff;padding:7px 10px;font-size:10px;white-space:nowrap}.assistant-shortcuts button:active{background:#383875}
 .chatbox{height:calc(100dvh - 190px);min-height:350px;display:flex;flex-direction:column;
  border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#10091b}
 .chathead{padding:13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
@@ -284,7 +285,8 @@ body.motion-paused *{animation-play-state:paused!important}
 <section class="view" id="chatView">
  <div class="section-head"><h2>BLEH CONVERSATION</h2><span class="muted">AI CHAT</span></div>
  <div class="chatbox">
-  <div class="chathead"><strong style="font-size:12px">✦ BLEH AI</strong><span class="status"><i class="dot"></i> READY</span></div>
+  <div class="chathead"><strong style="font-size:12px">✦ BLEH AI 3.0</strong><span class="status"><i class="dot"></i> READY</span></div>
+  <div class="assistant-shortcuts" aria-label="Assistant shortcuts"><button type="button" onclick="assistantPrompt('Calculate 125 * 8')">Calculator</button><button type="button" onclick="assistantPrompt('Convert 1500 metres to kilometres')">Convert units</button><button type="button" onclick="assistantPrompt('Save a note: ')">Save note</button><button type="button" onclick="assistantPrompt('Show my notes')">My notes</button><button type="button" onclick="assistantPrompt('Show my tasks')">My tasks</button><button type="button" onclick="assistantPrompt('Give me my daily briefing')">Briefing</button></div>
   <div class="log" id="log"></div>
   <div class="composer">
    <button class="mic" onclick="startVoice()" title="Voice input" aria-label="Start voice input" aria-pressed="false">🎙</button>
@@ -311,8 +313,8 @@ body.motion-paused *{animation-play-state:paused!important}
 <section class="view" id="profileView">
  <div class="profile">
   <div class="logo">B</div><h2>BLEH AI</h2>
-  <p>VOID VIOLET interface. Your AI companion, connected to your local BLEH backend.</p>
-  <p><b>Dashboard:</b> VOID VIOLET<br><b>Connection:</b> Local server<br><b>Interface:</b> Mobile</p>
+  <p>BLEH 3.0 · Your AI companion, connected to your local BLEH backend. Chat, voice, memory, notes, tasks, reminders, phone tools and safe calculations.</p>
+  <p><b>Version:</b> 3.0<br><b>Dashboard:</b> BLUE VIOLET<br><b>Connection:</b> Local server<br><b>Interface:</b> Mobile</p>
   <div style="margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#10091b">
    <strong style="font-size:12px">CHAT & SETTINGS BACKUP</strong>
    <p class="muted" style="line-height:1.6">BLEH automatically saves conversations and preferences on this device. Export a backup before uninstalling, then import it after installing the new version.</p>
@@ -458,6 +460,7 @@ function addMessage(text,kind){
  el.textContent=text;$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight;
  if(kind==="bot"||kind==="you")saveBlehLocal();
 }
+function assistantPrompt(prompt){showView("chat");$("message").value=prompt;$("message").focus()}
 async function sendMessage(){
  const input=$("message");const message=input.value.trim();
  if(!message||busy)return;

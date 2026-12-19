@@ -4,6 +4,7 @@ import time
 import urllib.request
 import urllib.error
 from pathlib import Path
+from assistant_tools import (calculate, convert_units, current_datetime, save_note, list_notes, search_notes, add_task, list_tasks, complete_task)
 from phone_tools import (
     battery_status, storage_status, wifi_status, device_status,
     open_app, flashlight, wifi_control, set_volume, set_brightness, jarvis_type_text, jarvis_adb_status,
@@ -30,6 +31,15 @@ TOOLS = [
     {"type":"function","function":{"name":"shizuku_device_info","description":"Read Android manufacturer, model and version through Shizuku. Read-only.","parameters":{"type":"object","properties":{},"required":[]}}},
     {"type":"function","function":{"name":"shizuku_installed_apps","description":"List installed third-party app package names through Shizuku. Read-only.","parameters":{"type":"object","properties":{},"required":[]}}},
     {"type":"function","function":{"name":"type_text","description":"Type user-approved text into the currently focused Android text field through Shizuku or ADB. Never presses Send or Enter. Only use when the user explicitly asks to type text.","parameters":{"type":"object","properties":{"text":{"type":"string","maxLength":2000}},"required":["text"]}}},
+    {"type":"function","function":{"name":"calculate","description":"Safely calculate arithmetic or approved math functions.","parameters":{"type":"object","properties":{"expression":{"type":"string","maxLength":240}},"required":["expression"]}}},
+    {"type":"function","function":{"name":"convert_units","description":"Convert between supported length, mass, volume, time and temperature units. Use only when the user asks for a unit conversion.","parameters":{"type":"object","properties":{"value":{"type":"number"},"from_unit":{"type":"string","maxLength":30},"to_unit":{"type":"string","maxLength":30}},"required":["value","from_unit","to_unit"]}}},
+    {"type":"function","function":{"name":"current_datetime","description":"Get the current local date, time and time zone from the phone.","parameters":{"type":"object","properties":{},"required":[]}}},
+    {"type":"function","function":{"name":"save_note","description":"Save a user-requested note locally. Only save when the user asks to save note content.","parameters":{"type":"object","properties":{"title":{"type":"string","maxLength":100},"content":{"type":"string","maxLength":3000}},"required":["title","content"]}}},
+    {"type":"function","function":{"name":"list_notes","description":"List locally saved BLEH notes.","parameters":{"type":"object","properties":{},"required":[]}}},
+    {"type":"function","function":{"name":"search_notes","description":"Search saved notes by keyword or phrase.","parameters":{"type":"object","properties":{"query":{"type":"string","maxLength":200}},"required":["query"]}}},
+    {"type":"function","function":{"name":"add_task","description":"Add a task to the local task list when explicitly requested.","parameters":{"type":"object","properties":{"title":{"type":"string","maxLength":240}},"required":["title"]}}},
+    {"type":"function","function":{"name":"list_tasks","description":"List tasks and completion status.","parameters":{"type":"object","properties":{},"required":[]}}},
+    {"type":"function","function":{"name":"complete_task","description":"Mark a task complete only when explicitly requested. Use the task ID returned by list_tasks.","parameters":{"type":"object","properties":{"task_id":{"type":"integer","minimum":1}},"required":["task_id"]}}}
 ]
 # BLEH_SHIZUKU_TOOLS_V1
 
@@ -57,6 +67,24 @@ def get_key():
 def execute_tool(name, args):
     if not isinstance(args, dict):
         return "Invalid tool arguments."
+    if name == "calculate":
+        return calculate(args.get("expression"))
+    if name == "convert_units":
+        return convert_units(args.get("value"), args.get("from_unit"), args.get("to_unit"))
+    if name == "current_datetime":
+        return current_datetime()
+    if name == "save_note":
+        return save_note(args.get("title"), args.get("content"))
+    if name == "list_notes":
+        return list_notes()
+    if name == "search_notes":
+        return search_notes(args.get("query"))
+    if name == "add_task":
+        return add_task(args.get("title"))
+    if name == "list_tasks":
+        return list_tasks()
+    if name == "complete_task":
+        return complete_task(args.get("task_id"))
     if name == "type_text":
         text = args.get("text")
         if not isinstance(text, str) or len(text) > 2000:
@@ -159,6 +187,8 @@ For volume, interpret percentages as 0-100. For brightness, convert percentages 
 Never claim an action succeeded unless the tool result supports it.
 Never claim to send messages, make calls, or change permissions when no tool exists.
 Mention low battery at 20 percent or below and low storage below 1 GB.
+You can calculate using the safe calculator, convert common units (including temperature), read the phone local date/time, save and search notes, and manage a task list when the user asks. Never invent saved notes or tasks. Mark tasks complete only after an explicit request.
+When a note or task is saved, confirm only the tool result; do not imply cloud sync.
 Never delete files or change settings without permission.
 Do not claim background monitoring. Status warnings happen when a check is performed.
 """
@@ -314,6 +344,16 @@ def offline_brain(history):
     words = re.sub(r"[^a-z0-9% ]", " ", user_text.lower())
     words = " ".join(words.split())
 
+    if any(x in words for x in ("what time", "current time", "what date", "today's date", "current date")):
+        return current_datetime()
+    if words.startswith(("calculate ", "what is ", "what's ")):
+        expression = re.sub(r"^(calculate|what is|what's)\s+", "", user_text.strip(), flags=re.I)
+        if re.search(r"[0-9][0-9 .+*/()%^-]*", expression):
+            return calculate(expression)
+    if any(x in words for x in ("my notes", "list notes", "show notes")):
+        return list_notes()
+    if any(x in words for x in ("my tasks", "list tasks", "show tasks", "to do list")):
+        return list_tasks()
     if any(x in words for x in ("battery", "charging", "charge level")):
         return battery_status()
     if any(x in words for x in ("storage", "space left", "free space", "memory left")):
