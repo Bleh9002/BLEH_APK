@@ -369,11 +369,14 @@ function restoreBlehLocal(){
 function exportBlehBackup(){
  saveBlehLocal();
  const payload=localStorage.getItem(BLEH_BACKUP_KEY)||JSON.stringify({version:1,messages:[],settings:{voiceReplies,depthEnabled}});
- const blob=new Blob([payload],{type:"application/json"});
- const url=URL.createObjectURL(blob);const a=document.createElement("a");
- a.href=url;a.download="BLEH_BACKUP_"+new Date().toISOString().slice(0,10)+".json";
- document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
- $("backupStatus").textContent="Backup exported. Keep the JSON file somewhere safe.";
+ if(!window.BlehNative||typeof window.BlehNative.saveBackup!=="function"){
+  $("backupStatus").textContent="Native file export is unavailable in this build.";return;
+ }
+ const encoded=btoa(unescape(encodeURIComponent(payload)));
+ const name="BLEH_BACKUP_"+new Date().toISOString().slice(0,10)+".json";
+ const result=window.BlehNative.saveBackup(name,encoded);
+ if(String(result).startsWith("OK:")){$("backupStatus").textContent="Backup saved to "+String(result).slice(3)+". Keep this file safe.";toast("BLEH backup saved to Downloads")}
+ else{$("backupStatus").textContent=String(result);toast("Backup export failed")}
 }
 async function importBlehBackup(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
