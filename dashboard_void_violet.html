@@ -176,6 +176,16 @@ main{color:var(--text)}
 @media(max-width:480px){.app{max-width:100%}.home-layout{grid-template-columns:1fr}.side-menu{position:relative;top:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.side-menu button{min-height:47px;justify-content:center;flex-direction:column;gap:2px;text-align:center;padding:5px 2px;font-size:8px;border-radius:11px}.side-menu button b{font-size:17px;width:auto}.hero{min-height:345px}.character{height:225px}.character svg{height:235px}.quick-grid button{min-height:70px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(hover:none),(pointer:coarse){.character svg{transform:none!important}.feature-card:active{transform:none}}
+
+/* Low-end Android: avoid continuous compositing work on touch screens. */
+@media (hover:none),(pointer:coarse){
+  .hero,.hero:before,.hero:after,.character svg,.orbit,.spark,.float,
+  .live,.pulse,.glow,.ambient,.core{animation:none!important}
+  .hero,.dashboard-card,.quick-grid button,.feature-card,.side-menu button,
+  .bottom{box-shadow:none!important;filter:none!important}
+  .dashboard-card,.quick-grid button,.feature-card,.side-menu button{transition:none!important}
+  .character svg{transform:none!important;will-change:auto!important}
+}
 </style>
 </head>
 <body>
@@ -511,21 +521,10 @@ $("message").addEventListener("focus",()=>showView("chat"));
 
 function updateLocalClock(){const el=$("localClock");if(el)el.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date())}
 setInterval(updateLocalClock,60000);updateLocalClock();
-async function boot(){
+function boot(){
  restoreBlehLocal();
- const lines=["[ SYSTEM ] Loading VOID VIOLET...",
- "[ UI ] Rendering interface...",
- "[ CORE ] Connecting to local BLEH server...",
- "[ READY ] Welcome back."];
- const log=$("bootLog");
- for(let i=0;i<lines.length;i++){
-  log.textContent+= "\n"+lines[i];
-  $("progress").style.width=((i+1)*25)+"%";
-  await new Promise(r=>setTimeout(r,260));
- }
- await new Promise(r=>setTimeout(r,350));
- $("boot").style.opacity="0";
- setTimeout(()=>$("boot").remove(),550);
+ const overlay=$("boot");
+ if(overlay)overlay.remove();
  refreshStatus();
 }
 boot();
