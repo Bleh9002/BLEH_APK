@@ -50,8 +50,20 @@ main{padding:18px}
  border-radius:30px;padding:7px 10px;background:#a855f711}
 .status{font-size:10px;color:var(--green);display:flex;align-items:center;gap:6px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-.character{height:205px;display:flex;justify-content:center;align-items:center;position:relative}
-.character svg{height:220px;width:100%;max-width:300px;filter:drop-shadow(0 0 17px #a855f755)}
+.character{height:205px;display:flex;justify-content:center;align-items:center;position:relative;perspective:900px;transform-style:preserve-3d;touch-action:pan-y}
+.character svg{height:220px;width:100%;max-width:300px;filter:drop-shadow(0 0 17px #a855f755);transform:perspective(900px) rotateX(var(--avatar-x,0deg)) rotateY(var(--avatar-y,0deg)) translateZ(22px);transform-style:preserve-3d;transition:transform .18s ease-out,filter .25s}
+.hero.depth-on .character svg{filter:drop-shadow(0 18px 18px #0009) drop-shadow(0 0 25px #a855f788)}
+#blehTalkingMouth{opacity:0;transform-box:fill-box;transform-origin:center}
+.hero.speaking #blehSmile{opacity:0}
+.hero.speaking #blehTalkingMouth{opacity:1;animation:talkMouth .16s ease-in-out infinite alternate}
+@keyframes talkMouth{from{transform:scaleY(.35)}to{transform:scaleY(1.65)}}
+.avatar-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:2}
+.avatar-control{border:1px solid #8b5cf677;background:#211331;color:#e9d5ff;border-radius:999px;padding:8px 11px;font-size:9px;font-weight:800;letter-spacing:.6px}
+.avatar-control.active{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:#d8b4fe;box-shadow:0 0 16px #a855f755}
+.voice-status{text-align:center;color:#b9a8cb;font-size:9px;min-height:13px;margin-top:7px;position:relative;z-index:2}
+.mic.listening{background:#7f1d1d;border-color:#fb7185;animation:pulseMic .8s infinite alternate}
+@keyframes pulseMic{to{box-shadow:0 0 0 6px #fb718522}}
+@media(prefers-reduced-motion:reduce){.hero.speaking #blehTalkingMouth{animation:none}.mic.listening{animation:none}}
 .hero-bottom{position:relative;z-index:1;text-align:center;margin-top:1px}
 .hero-bottom h1{font-size:23px;letter-spacing:3px;margin:0 0 5px;font-weight:900}
 .hero-bottom p{margin:0;color:#b9a8cb;font-size:11px}
@@ -143,7 +155,7 @@ main{padding:18px}
 
 <main>
 <section class="view active" id="homeView">
- <div class="hero">
+ <div class="hero depth-on">
   <div class="hero-top"><span class="tag">VOID VIOLET // 01</span>
    <span class="status"><i class="dot"></i> SYSTEM ONLINE</span></div>
   <div class="character">
@@ -168,7 +180,8 @@ main{padding:18px}
     <path d="M159 105 Q174 98 185 105" fill="none" stroke="#160b17" stroke-width="4" stroke-linecap="round"/>
     <path d="M126 119 Q134 115 141 119 M161 119 Q169 115 177 119" fill="none" stroke="#e6b0a0" stroke-width="2" opacity=".55"/>
     <path d="M149 113 L145 128 152 130" fill="none" stroke="#3a2028" stroke-width="2" stroke-linecap="round"/>
-    <path d="M139 139 Q150 145 163 138" fill="none" stroke="#29151d" stroke-width="2" stroke-linecap="round"/>
+    <path id="blehSmile" d="M139 139 Q150 145 163 138" fill="none" stroke="#29151d" stroke-width="2" stroke-linecap="round"/>
+    <ellipse id="blehTalkingMouth" cx="151" cy="140" rx="7" ry="2.4" fill="#210f19" stroke="#d99a8c" stroke-width="1.2"/>
     <path d="M116 149 Q150 177 184 149 L197 250 102 250Z" fill="#08070d" stroke="#6e3a9d" stroke-width="2"/>
     <path d="M104 164 Q150 204 196 164" fill="none" stroke="url(#chain)" stroke-width="3"/>
     <path d="M150 183 L150 198 157 203 150 211 143 203Z" fill="#d8b4fe" stroke="#fff" stroke-width="1"/>
@@ -180,6 +193,11 @@ main{padding:18px}
   <div class="hero-bottom"><h1>VOID VIOLET</h1>
    <p>Quiet mind. Sharp intelligence. Always evolving.</p><div class="hero-line"></div>
   </div>
+  <div class="avatar-controls">
+   <button class="avatar-control active" id="depthBtn" onclick="toggleDepth()" aria-pressed="true">◈ 3D VIEW: ON</button>
+   <button class="avatar-control active" id="voiceBtn" onclick="speakToggle()" aria-pressed="true">♫ VOICE REPLIES: ON</button>
+  </div>
+  <div class="voice-status" id="voiceStatus" aria-live="polite">3D avatar ready · Voice replies enabled</div>
  </div>
 
  <div class="section-head" style="margin-top:23px">
@@ -210,11 +228,9 @@ main{padding:18px}
  <div class="section-head"><h2>BLEH CONVERSATION</h2><span class="muted">AI CHAT</span></div>
  <div class="chatbox">
   <div class="chathead"><strong style="font-size:12px">✦ BLEH AI</strong><span class="status"><i class="dot"></i> READY</span></div>
-  <div class="log" id="log"><div class="msg sys">Conversation started</div>
-   <div class="msg bot">Yo. I'm here. What's on your mind?</div>
-  </div>
+  <div class="log" id="log"></div>
   <div class="composer">
-   <button class="mic" onclick="startVoice()" title="Voice input">🎙</button>
+   <button class="mic" onclick="startVoice()" title="Voice input" aria-label="Start voice input" aria-pressed="false">🎙</button>
    <input id="message" placeholder="Message BLEH..." autocomplete="off"
     onkeydown="if(event.key==='Enter')sendMessage()">
    <button class="send" onclick="sendMessage()">➤</button>
@@ -240,6 +256,14 @@ main{padding:18px}
   <div class="logo">B</div><h2>BLEH AI</h2>
   <p>VOID VIOLET interface. Your AI companion, connected to your local BLEH backend.</p>
   <p><b>Dashboard:</b> VOID VIOLET<br><b>Connection:</b> Local server<br><b>Interface:</b> Mobile</p>
+  <div style="margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#10091b">
+   <strong style="font-size:12px">CHAT & SETTINGS BACKUP</strong>
+   <p class="muted" style="line-height:1.6">BLEH automatically saves conversations and preferences on this device. Export a backup before uninstalling, then import it after installing the new version.</p>
+   <button class="action" style="width:100%;margin-bottom:9px" onclick="exportBlehBackup()"><span><strong>Export backup</strong><small>Save chats and settings as a JSON file</small></span><em>↓</em></button>
+   <button class="action" style="width:100%" onclick="$('backupFile').click()"><span><strong>Import backup</strong><small>Restore a previously exported BLEH backup</small></span><em>↑</em></button>
+   <input id="backupFile" type="file" accept="application/json,.json" style="display:none" onchange="importBlehBackup(event)">
+   <div class="muted" id="backupStatus" style="margin-top:10px" aria-live="polite">Automatic local saving is enabled.</div>
+  </div>
   <button class="action" style="width:100%" onclick="refreshStatus()"><span><strong>Refresh connection</strong><small>Check the BLEH backend</small></span><em>↻</em></button>
  </div>
 </section>
@@ -317,9 +341,60 @@ async function phoneAction(type,value){
   toast(result.result||"Action completed");
  }catch(e){toast("Action failed: "+e.message)}
 }
+const BLEH_BACKUP_KEY="bleh_local_backup_v1";
+function getSavedMessages(){
+ try{const d=JSON.parse(localStorage.getItem(BLEH_BACKUP_KEY)||"{}");return Array.isArray(d.messages)?d.messages:[]}catch(e){return []}
+}
+function saveBlehLocal(){
+ try{
+  const messages=[...$("log").querySelectorAll(".msg.bot,.msg.you")].map(n=>({kind:n.classList.contains("you")?"you":"bot",text:n.textContent}));
+  localStorage.setItem(BLEH_BACKUP_KEY,JSON.stringify({version:1,updatedAt:new Date().toISOString(),messages,settings:{voiceReplies,depthEnabled}}));
+  const status=$("backupStatus");if(status)status.textContent="Saved on this device · "+messages.length+" messages";
+ }catch(e){const status=$("backupStatus");if(status)status.textContent="Device storage is full; export a backup."}
+}
+function restoreBlehLocal(){
+ let messages=getSavedMessages();
+ const settings=(()=>{try{return JSON.parse(localStorage.getItem(BLEH_BACKUP_KEY)||"{}").settings||{}}catch(e){return {}}})();
+ if(settings.voiceReplies!==undefined)voiceReplies=!!settings.voiceReplies;
+ if(settings.depthEnabled!==undefined)depthEnabled=!!settings.depthEnabled;
+ $("voiceBtn").textContent=voiceReplies?"♫ VOICE REPLIES: ON":"♫ VOICE REPLIES: OFF";
+ $("voiceBtn").classList.toggle("active",voiceReplies);$("voiceBtn").setAttribute("aria-pressed",String(voiceReplies));
+ $("depthBtn").textContent=depthEnabled?"◈ 3D VIEW: ON":"◈ 3D VIEW: OFF";
+ $("depthBtn").classList.toggle("active",depthEnabled);$("depthBtn").setAttribute("aria-pressed",String(depthEnabled));
+ document.querySelector(".hero").classList.toggle("depth-on",depthEnabled);
+ if(messages.length){messages.forEach(m=>addMessage(String(m.text||""),m.kind==="you"?"you":"bot"))}
+ else {addMessage("Conversation started","sys");addMessage("Yo. I'm here. What's on your mind?","bot")}
+ saveBlehLocal();
+}
+function exportBlehBackup(){
+ saveBlehLocal();
+ const payload=localStorage.getItem(BLEH_BACKUP_KEY)||JSON.stringify({version:1,messages:[],settings:{voiceReplies,depthEnabled}});
+ if(!window.BlehNative||typeof window.BlehNative.saveBackup!=="function"){
+  $("backupStatus").textContent="Native file export is unavailable in this build.";return;
+ }
+ const encoded=btoa(unescape(encodeURIComponent(payload)));
+ const name="BLEH_BACKUP_"+new Date().toISOString().slice(0,10)+".json";
+ const result=window.BlehNative.saveBackup(name,encoded);
+ if(String(result).startsWith("OK:")){$("backupStatus").textContent="Backup saved to "+String(result).slice(3)+". Keep this file safe.";toast("BLEH backup saved to Downloads")}
+ else{$("backupStatus").textContent=String(result);toast("Backup export failed")}
+}
+async function importBlehBackup(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  if(file.size>15*1024*1024)throw new Error("Backup file is too large");
+  const data=JSON.parse(await file.text());
+  if(data.version!==1||!Array.isArray(data.messages)||!data.settings)throw new Error("This is not a valid BLEH backup");
+  if(data.messages.length>50000||!data.messages.every(m=>m&&typeof m.text==="string"&&["bot","you"].includes(m.kind)))throw new Error("Backup contents are invalid");
+  localStorage.setItem(BLEH_BACKUP_KEY,JSON.stringify({version:1,updatedAt:new Date().toISOString(),messages:data.messages,settings:{voiceReplies:!!data.settings.voiceReplies,depthEnabled:!!data.settings.depthEnabled}}));
+  $("log").innerHTML="";restoreBlehLocal();$("backupStatus").textContent="Backup restored successfully.";
+  toast("BLEH backup restored");
+ }catch(e){$("backupStatus").textContent="Import failed: "+e.message;toast("Backup import failed")}
+ finally{event.target.value=""}
+}
 function addMessage(text,kind){
  const el=document.createElement("div");el.className="msg "+kind;
  el.textContent=text;$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight;
+ if(kind==="bot"||kind==="you")saveBlehLocal();
 }
 async function sendMessage(){
  const input=$("message");const message=input.value.trim();
@@ -331,44 +406,73 @@ async function sendMessage(){
   const data=await api("/api/chat",{message});
   wait.remove();const reply=String(data.reply??"I couldn't produce a reply.");
   addMessage(reply,"bot");
-  if(window.speechSynthesis&&voiceReplies){
-   const utterance=new SpeechSynthesisUtterance(reply);
-   utterance.rate=1;window.speechSynthesis.speak(utterance);
-  }
+  if(voiceReplies)speakReply(reply);
  }catch(e){wait.remove();addMessage("Connection error: "+e.message,"sys")}
  finally{busy=false;input.focus()}
 }
-let voiceReplies=false;
+let voiceReplies=true;
+let depthEnabled=true;
+let activeUtterance=null;
 async function startBackendVoice(){
  try{
-  toast("Listening... speak within 10 seconds");
+  toast("Listening... speak within 10 seconds");$("voiceStatus").textContent="Listening through Termux voice service...";
   const data=await api("/api/voice",{});
   const spoken=String(data.transcript||"").trim();
   if(!spoken)throw new Error("No speech was recognised");
-  $("message").value=spoken;showView("chat");sendMessage();
- }catch(e){toast("Voice input failed: "+e.message)}
+  $("voiceStatus").textContent="Heard: "+spoken;$("message").value=spoken;showView("chat");sendMessage();
+ }catch(e){toast("Voice input failed: "+e.message);$("voiceStatus").textContent="Voice input unavailable: "+e.message}
+ finally{document.querySelectorAll(".mic").forEach(b=>{b.classList.remove("listening");b.setAttribute("aria-pressed","false")})}
 }
+async function speakReply(text){
+ if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){toast("Speech output is unavailable on this device");return}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);activeUtterance=utterance;
+ utterance.lang=navigator.language||"en-US";utterance.rate=0.98;utterance.pitch=0.94;
+ const hero=document.querySelector(".hero");
+ utterance.onstart=()=>{hero.classList.add("speaking");$("voiceStatus").textContent="BLEH is speaking..."};
+ const stop=()=>{hero.classList.remove("speaking");$("voiceStatus").textContent="Voice replies enabled";if(activeUtterance===utterance)activeUtterance=null};
+ utterance.onend=stop;utterance.onerror=stop;
+ window.speechSynthesis.speak(utterance);
+}
+function speakToggle(){
+ voiceReplies=!voiceReplies;saveBlehLocal();const b=$("voiceBtn");
+ b.textContent=voiceReplies?"♫ VOICE REPLIES: ON":"♫ VOICE REPLIES: OFF";
+ b.classList.toggle("active",voiceReplies);b.setAttribute("aria-pressed",String(voiceReplies));
+ if(!voiceReplies&&window.speechSynthesis){window.speechSynthesis.cancel();document.querySelector(".hero").classList.remove("speaking")}
+ $("voiceStatus").textContent=voiceReplies?"Voice replies enabled":"Voice replies muted";
+}
+function toggleDepth(){
+ depthEnabled=!depthEnabled;saveBlehLocal();const hero=document.querySelector(".hero");const b=$("depthBtn");
+ hero.classList.toggle("depth-on",depthEnabled);b.classList.toggle("active",depthEnabled);
+ b.textContent=depthEnabled?"◈ 3D VIEW: ON":"◈ 3D VIEW: OFF";b.setAttribute("aria-pressed",String(depthEnabled));
+ if(!depthEnabled){const svg=document.querySelector(".character svg");svg.style.setProperty("--avatar-x","0deg");svg.style.setProperty("--avatar-y","0deg")}
+}
+const avatarStage=document.querySelector(".character");
+avatarStage.addEventListener("pointermove",e=>{if(!depthEnabled)return;const r=avatarStage.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;const y=(e.clientY-r.top)/r.height-.5;const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-y",(x*22).toFixed(1)+"deg");svg.style.setProperty("--avatar-x",(-y*14).toFixed(1)+"deg")});
+avatarStage.addEventListener("pointerleave",()=>{const svg=avatarStage.querySelector("svg");svg.style.setProperty("--avatar-x","0deg");svg.style.setProperty("--avatar-y","0deg")});
 async function startVoice(){
+ const micButtons=document.querySelectorAll(".mic");micButtons.forEach(b=>{b.classList.add("listening");b.setAttribute("aria-pressed","true")});$("voiceStatus").textContent="Listening... speak now";
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){await startBackendVoice();return}
  if(recognition){try{recognition.stop()}catch(e){}}
  recognition=new Speech();recognition.lang=navigator.language||"en-US";recognition.interimResults=false;
  recognition.maxAlternatives=1;
- recognition.onstart=()=>toast("Listening... speak now");
+ recognition.onstart=()=>{toast("Listening... speak now");$("voiceStatus").textContent="Listening... speak now"};
  recognition.onresult=e=>{
   const spoken=e.results[0][0].transcript;
-  $("message").value=spoken;showView("chat");sendMessage();
+  $("voiceStatus").textContent="Heard: "+spoken;$("message").value=spoken;showView("chat");sendMessage();
  };
  recognition.onerror=e=>{
   toast("Voice input: "+e.error);
   if(["not-allowed","service-not-allowed","network"].includes(e.error))startBackendVoice();
  };
- recognition.onend=()=>{recognition=null};
+ recognition.onend=()=>{recognition=null;document.querySelectorAll(".mic").forEach(b=>b.classList.remove("listening"));if(!busy)$("voiceStatus").textContent="Voice input ready"};
  try{recognition.start()}catch(e){recognition=null;await startBackendVoice()}
 }
 $("message").addEventListener("focus",()=>showView("chat"));
 
 async function boot(){
+ restoreBlehLocal();
  const lines=["[ SYSTEM ] Loading VOID VIOLET...",
  "[ UI ] Rendering interface...",
  "[ CORE ] Connecting to local BLEH server...",

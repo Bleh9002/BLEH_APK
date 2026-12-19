@@ -1,13 +1,21 @@
 package com.bleh.ai;
 
 import android.Manifest;
-import android.app.Activity;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.OutputStream;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient.FileChooserParams;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -15,7 +23,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
 
     private static final String URL = "http://127.0.0.1:8765/";
     private static final int REQUEST_AUDIO_PERMISSION = 4102;
@@ -23,6 +31,8 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private boolean starting = false;
     private PermissionRequest pendingAudioRequest;
+    private ValueCallback<Uri[]> pendingFileCallback;
+    private static final int REQUEST_BACKUP_FILE = 4103;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -31,6 +41,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
 
         web.getSettings().setJavaScriptEnabled(true);
+        web.addJavascriptInterface(new BackupBridge(), "BlehNative");
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setLoadWithOverviewMode(true);
         web.getSettings().setUseWideViewPort(true);
@@ -45,8 +56,26 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingAudioRequest == request) {
-                    pendingAudioRequest = null;
+                if (pendingAudioRequest == request) pendingAudioRequest = null;
+            }
+
+            @Override
+            public boolean onShowFileChooser(
+                WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
+                pendingFileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP_FILE);
+                    return true;
+                } catch (Exception e) {
+                    pendingFileCallback = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Could not open backup picker.", Toast.LENGTH_LONG).show();
+                    return false;
                 }
             }
         });
@@ -86,8 +115,54 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (web != null && web.canGoBack()) {
+                    web.goBack();
+                } else {
+                    finish();
+                }
+            }
+        });
+
         startTermux();
         web.loadUrl(URL);
+    }
+
+    public class BackupBridge {
+        @JavascriptInterface
+        public String saveBackup(String fileName, String base64Content) {
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                return "ERROR: Android 10 or newer is required for safe Downloads export.";
+            }
+            try {
+                String safeName = fileName == null ? "BLEH_BACKUP.json"
+                    : fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+                byte[] bytes = Base64.decode(base64Content, Base64.DEFAULT);
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, "Download/BLEH_BACKUP");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                android.content.ContentResolver resolver = getContentResolver();
+                android.net.Uri uri = resolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return "ERROR: Could not create backup file.";
+                try (OutputStream out = resolver.openOutputStream(uri)) {
+                    if (out == null) throw new IllegalStateException("Could not open backup file.");
+                    out.write(bytes);
+                    out.flush();
+                }
+                ContentValues ready = new ContentValues();
+                ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                resolver.update(uri, ready, null, null);
+                return "OK:Download/BLEH_BACKUP/" + safeName;
+            } catch (Exception e) {
+                return "ERROR: " + e.getMessage();
+            }
+        }
     }
 
     private void handleWebPermissionRequest(PermissionRequest request) {
@@ -119,6 +194,19 @@ public class MainActivity extends Activity {
             new String[]{Manifest.permission.RECORD_AUDIO},
             REQUEST_AUDIO_PERMISSION
         );
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_BACKUP_FILE && pendingFileCallback != null) {
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                results = new Uri[]{data.getData()};
+            }
+            pendingFileCallback.onReceiveValue(results);
+            pendingFileCallback = null;
+        }
     }
 
     @Override
@@ -212,17 +300,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+
+        if (pendingFileCallback != null) {
+            pendingFileCallback.onReceiveValue(null);
+            pendingFileCallback = null;
+        }
 
         if (pendingAudioRequest != null) {
             pendingAudioRequest.deny();
