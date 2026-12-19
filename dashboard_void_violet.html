@@ -175,7 +175,7 @@ main{color:var(--text)}
 .avatar-control.active{background:#383875;border-color:#a69cff}
 @media(max-width:480px){.app{max-width:100%}.home-layout{grid-template-columns:1fr}.side-menu{position:relative;top:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.side-menu button{min-height:47px;justify-content:center;flex-direction:column;gap:2px;text-align:center;padding:5px 2px;font-size:8px;border-radius:11px}.side-menu button b{font-size:17px;width:auto}.hero{min-height:345px}.character{height:225px}.character svg{height:235px}.quick-grid button{min-height:70px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(hover:none),(pointer:coarse){.character svg{transform:none!important}.feature-card:active{transform:none}}
+@media(hover:none),(pointer:coarse){.character svg{will-change:auto!important}.feature-card:active{transform:none}}
 
 /* Low-end Android: avoid continuous compositing work on touch screens. */
 @media (hover:none),(pointer:coarse){
@@ -184,7 +184,7 @@ main{color:var(--text)}
   .hero,.dashboard-card,.quick-grid button,.feature-card,.side-menu button,
   .bottom{box-shadow:none!important;filter:none!important}
   .dashboard-card,.quick-grid button,.feature-card,.side-menu button{transition:none!important}
-  .character svg{transform:none!important;will-change:auto!important}
+  .character svg{will-change:auto!important}
 }
 
 /* Smooth, lightweight BLEH motion system */
