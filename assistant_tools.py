@@ -63,6 +63,56 @@ def calculate(expression):
         return "I couldn't calculate that safely: " + str(exc)[:180]
 
 
+_UNIT_GROUPS = {
+    "length": {"m": 1.0, "km": 1000.0, "cm": 0.01, "mm": 0.001,
+               "mi": 1609.344, "ft": 0.3048, "in": 0.0254, "yd": 0.9144},
+    "mass": {"kg": 1.0, "g": 0.001, "mg": 0.000001, "lb": 0.45359237,
+             "oz": 0.028349523125, "tonne": 1000.0},
+    "volume": {"l": 1.0, "ml": 0.001, "m3": 1000.0,
+               "cup": 0.2365882365, "pt": 0.473176473, "qt": 0.946352946,
+               "gal": 3.785411784},
+    "time": {"s": 1.0, "sec": 1.0, "min": 60.0, "h": 3600.0,
+             "hr": 3600.0, "day": 86400.0, "week": 604800.0},
+}
+_UNIT_ALIASES = {
+    "meter": "m", "meters": "m", "metre": "m", "metres": "m",
+    "kilometer": "km", "kilometers": "km", "kilometre": "km", "kilometres": "km",
+    "centimeter": "cm", "centimeters": "cm", "centimetre": "cm", "centimetres": "cm",
+    "millimeter": "mm", "millimeters": "mm", "millimetre": "mm", "millimetres": "mm",
+    "mile": "mi", "miles": "mi", "foot": "ft", "feet": "ft", "inch": "in", "inches": "in",
+    "yard": "yd", "yards": "yd", "kilogram": "kg", "kilograms": "kg",
+    "gram": "g", "grams": "g", "milligram": "mg", "milligrams": "mg",
+    "pound": "lb", "pounds": "lb", "ounce": "oz", "ounces": "oz",
+    "liter": "l", "liters": "l", "litre": "l", "litres": "l",
+    "milliliter": "ml", "milliliters": "ml", "millilitre": "ml", "millilitres": "ml",
+    "gallon": "gal", "gallons": "gal", "second": "s", "seconds": "s",
+    "minute": "min", "minutes": "min", "hour": "h", "hours": "h",
+    "hours": "h", "days": "day", "weeks": "week",
+    "celsius": "c", "centigrade": "c", "fahrenheit": "f", "kelvin": "k",
+}
+
+
+def convert_units(value, from_unit, to_unit):
+    if type(value) not in (int, float) or not math.isfinite(float(value)) or abs(value) > 1e100:
+        return "Give me a finite numeric value to convert."
+    if not isinstance(from_unit, str) or not isinstance(to_unit, str):
+        return "Give me both source and target units."
+    source = _UNIT_ALIASES.get(from_unit.strip().lower(), from_unit.strip().lower())
+    target = _UNIT_ALIASES.get(to_unit.strip().lower(), to_unit.strip().lower())
+    if source in ("c", "f", "k") or target in ("c", "f", "k"):
+        if source not in ("c", "f", "k") or target not in ("c", "f", "k"):
+            return "Temperature can only be converted between Celsius, Fahrenheit and Kelvin."
+        celsius = float(value) if source == "c" else ((float(value) - 32) * 5 / 9 if source == "f" else float(value) - 273.15)
+        result = celsius if target == "c" else (celsius * 9 / 5 + 32 if target == "f" else celsius + 273.15)
+        labels = {"c": "°C", "f": "°F", "k": "K"}
+        return f"{value:g} {labels[source]} = {result:.8g} {labels[target]}"
+    for group, units in _UNIT_GROUPS.items():
+        if source in units and target in units:
+            result = float(value) * units[source] / units[target]
+            return f"{value:g} {source} = {result:.8g} {target}"
+    return "I don't support that unit pair yet. Try compatible length, mass, volume, time or temperature units."
+
+
 def current_datetime():
     now = datetime.now().astimezone()
     return now.strftime("Local date: %A, %d %B %Y. Local time: %H:%M:%S. Time zone: %Z (UTC%z).")
