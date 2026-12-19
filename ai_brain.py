@@ -31,7 +31,7 @@ TOOLS = [
     {"type":"function","function":{"name":"shizuku_installed_apps","description":"List installed third-party app package names through Shizuku. Read-only.","parameters":{"type":"object","properties":{},"required":[]}}},
     {"type":"function","function":{"name":"type_text","description":"Type user-approved text into the currently focused Android text field through Shizuku or ADB. Never presses Send or Enter. Only use when the user explicitly asks to type text.","parameters":{"type":"object","properties":{"text":{"type":"string","maxLength":2000}},"required":["text"]}}},
 ]
-# JARVIS_SHIZUKU_TOOLS_V1
+# BLEH_SHIZUKU_TOOLS_V1
 
 def _read_key(path, provider):
     if not path.is_file():
@@ -61,7 +61,7 @@ def execute_tool(name, args):
         text = args.get("text")
         if not isinstance(text, str) or len(text) > 2000:
             return "Invalid text or text exceeds 2,000 characters."
-        print("\nJARVIS wants to type this into the currently focused field:\n" + text)
+        print("\nBLEH wants to type this into the currently focused field:\n" + text)
         try:
             approval = input("Approve typing? [y/N]: ").strip().lower()
         except (EOFError, KeyboardInterrupt):

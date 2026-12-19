@@ -273,7 +273,7 @@ def _morning_monitor():
             print("Morning briefing warning:", exc)
         time.sleep(20)
 
-# JARVIS_MEGA_MONITOR_V2
+# BLEH_MEGA_MONITOR_V2
 _morning_started = False
 _base_start_reminder_monitor = start_reminder_monitor
 

@@ -412,7 +412,7 @@ class Handler(BaseHTTPRequestHandler):
                                 if tool.get("function",{}).get("name")!="type_text"
                             ]
                             history[0]["content"] += (
-                                "\nYou are responding through the JARVIS phone dashboard. "
+                                "\nYou are responding through the BLEH phone dashboard. "
                                 "Never claim to type or send messages. "
                                 "Ask the user to use an approved control for phone actions."
                             )
@@ -441,7 +441,7 @@ def main():
     start_reminder_monitor()
     server=ThreadingHTTPServer((HOST,PORT),Handler)
     server.daemon_threads=True
-    print("JARVIS dashboard listening on http://127.0.0.1:8765")
+    print("BLEH dashboard listening on http://127.0.0.1:8765")
     print("Local-only server. Keep this process running.")
     try:
         server.serve_forever()

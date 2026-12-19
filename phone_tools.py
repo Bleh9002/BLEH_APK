@@ -123,7 +123,7 @@ def set_brightness(level):
     return run_command(["termux-brightness", str(level)])
 
 
-# JARVIS_PHONE_CONTROL_V1
+# BLEH_PHONE_CONTROL_V1
 import os as _jarvis_os
 import re as _jarvis_re
 import shlex as _jarvis_shlex
@@ -172,7 +172,7 @@ def jarvis_type_text(text):
         return "Typing failed: " + str(exc)
 
 
-# JARVIS_SHIZUKU_BRIDGE_V1
+# BLEH_SHIZUKU_BRIDGE_V1
 # Restricted Android shell bridge. No arbitrary shell execution is exposed.
 import os as _js_os
 import shlex as _js_shlex

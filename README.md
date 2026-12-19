@@ -29,7 +29,7 @@ After changing this setting, fully close and reopen Termux.
 ## Backend starter
 
 ~/bleh_start.sh starts only the dashboard.
-It does not launch another interactive JARVIS session.
+It does not launch another interactive BLEH session.
 
 ## Build
 
